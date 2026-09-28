@@ -2667,3 +2667,22 @@ main { margin-top: 1.5rem; }
 .agno-kayit-sil-btn { border:1px solid var(--error-border); background:var(--error-bg); color:var(--error-text); }
 #agno-kayit-mesaj:not(:empty) { margin:12px 0; }
 @media(max-width:720px){.agno-girdi-grid,.agno-kayit-formu{grid-template-columns:1fr}.agno-giris-cagrisi,.agno-kayit-karti{align-items:flex-start;flex-direction:column}.agno-kayit-eylemler{width:100%}.agno-kayit-ac-btn,.agno-kayit-sil-btn{flex:1}.agno-kayit-listesi-baslik{align-items:flex-start;flex-direction:column;gap:2px}}
+
+/* ===== Üyelik bakım modu ("Yapım aşamasında — Yakında") ===== */
+/* Varsayılan: kapalı görünüm; account.mjs üyelik açıksa html[data-uyelik="acik"] yapar. */
+.hs-uyelik-acikken { display: none; }
+html[data-uyelik="acik"] .hs-uyelik-acikken { display: block; }
+html[data-uyelik="acik"] .hs-uyelik-kapaliyken { display: none; }
+.hs-yakinda-kutu {
+    text-align: center;
+    padding: 22px 18px;
+    border: 1px dashed var(--input-border);
+    border-radius: var(--radius-md, 12px);
+    background: var(--tab-bg);
+    color: var(--text-color);
+}
+.hs-yakinda-kutu .hs-yakinda-ikon { font-size: 2.2em; line-height: 1; margin-bottom: 8px; }
+.hs-yakinda-kutu strong { display: block; font-size: 1.08em; margin-bottom: 6px; }
+.hs-yakinda-kutu p { margin: 0; opacity: 0.85; line-height: 1.5; }
+.hesap-buton.hb-yakinda { background: #f5a524; border-color: #f5a524; color: #1a1a1a; }
+.hesap-buton.hb-yakinda:hover { background: #e0921a; border-color: #e0921a; }

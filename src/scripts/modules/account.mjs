@@ -22,6 +22,29 @@ import { hsGaleriKaydet } from './gallery.mjs';
 // =============================================================
 
 const HS_EPOSTA_REGEX = /^[^\s@]+@ogr\.ktu\.edu\.tr$/i;
+
+// -------------------------------------------------------------
+// ÜYELİK BAKIM MODU ("Yapım aşamasında — Yakında")
+// true iken kayıt ve giriş tamamen kapalıdır: header butonu "Yakında"
+// gösterir, giriş/kayıt penceresi yerine bilgi penceresi açılır ve mevcut
+// oturumlar yok sayılır (Not Kutusu üye alanı, profil, skor kaydı kapalı).
+// Tekrar açmak için yalnızca bunu false yapıp yeniden derleyin.
+//
+// Geliştirici bypass'ı: herhangi bir sayfayı ?gelistirici=1 ile açınca bu
+// tarayıcıda bakım modu atlanır (localStorage); ?gelistirici=0 geri kapatır.
+// -------------------------------------------------------------
+const HS_UYELIK_BAKIMDA = true;
+function hsBakimAtlaniyorMu() {
+    try {
+        const p = new URLSearchParams(window.location.search).get('gelistirici');
+        if (p === '1') localStorage.setItem('hsBakimAtla', '1');
+        else if (p === '0') localStorage.removeItem('hsBakimAtla');
+        return localStorage.getItem('hsBakimAtla') === '1';
+    } catch { return false; }
+}
+const HS_UYELIK_KAPALI = HS_UYELIK_BAKIMDA && !hsBakimAtlaniyorMu();
+// CSS bu işaretle "yakında" kutularını / normal giriş alanlarını değiştirir.
+document.documentElement.dataset.uyelik = HS_UYELIK_KAPALI ? 'kapali' : 'acik';
 const HS_PROFIL_CACHE_KEY = 'ktu-hesap-profili-v1';
 const HS_KULLANIM_KOSULLARI_SURUMU = '2026-09-22';
 const HS_KVKK_AYDINLATMA_SURUMU = '2026-09-22';
@@ -77,6 +100,7 @@ function hsSonucGoster(elId, mesaj, hataMi) {
 // diğer dosyaların dinleyebileceği bir event yayınlar.
 // -------------------------------------------------------------
 async function hsOturumDegistiHandler(_event, session) {
+    if (HS_UYELIK_KAPALI) session = null; // Bakım modu: mevcut oturumlar yok sayılır.
     const surum = ++hsOturumSurumu;
     if (session && session.user && HS_EPOSTA_REGEX.test(session.user.email || '')) {
         hsMevcutOturum = { id: session.user.id, email: session.user.email };
@@ -123,6 +147,13 @@ async function hsOturumDegistiHandler(_event, session) {
 function hsHeaderButonuGuncelle() {
     const btn = document.getElementById('hesapButonu');
     if (!btn) return;
+    if (HS_UYELIK_KAPALI) {
+        btn.classList.remove('hb-giris-yapilmis');
+        btn.classList.add('hb-cikis-yapilmis', 'hb-yakinda');
+        btn.innerHTML = `<span class="hesap-buton-ikon">🚧</span><span class="hesap-buton-metin">Yakında</span>`;
+        btn.setAttribute('aria-label', 'Üyelik yakında');
+        return;
+    }
     if (hsMevcutOturum) {
         btn.classList.remove('hb-cikis-yapilmis');
         btn.classList.add('hb-giris-yapilmis');
@@ -159,6 +190,28 @@ function hesapButonTiklandi(event) {
 function hsModallariEnjekteEt() {
     if (hsModalEnjekteEdildiMi || document.getElementById('hsGirisModal')) { hsModalEnjekteEdildiMi = true; return; }
     hsModalEnjekteEdildiMi = true;
+
+    if (HS_UYELIK_KAPALI) {
+        const kutu = document.createElement('div');
+        kutu.innerHTML = `
+        <div class="modal-overlay" id="hsGirisModal" data-nk-click="hsGirisModalKapat" data-nk-click-arg0="@event">
+            <div class="modal-kutu" style="max-width:440px;">
+                <div class="modal-baslik">
+                    <span>🚧 Yapım Aşamasında</span>
+                    <button class="modal-kapat-btn" data-nk-click="hsGirisModalKapat" data-nk-click-arg0="@null">✕</button>
+                </div>
+                <div class="modal-icerik">
+                    <div class="hs-yakinda-kutu">
+                        <div class="hs-yakinda-ikon">🚧</div>
+                        <strong>Üyelik sistemi çok yakında!</strong>
+                        <p>Kayıt ve giriş şu an geçici olarak kapalı. Not Kutusu, profil ve Not Yakala liderlik tablosu üyelikle birlikte yakında açılacak.</p>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        document.body.appendChild(kutu.firstElementChild);
+        return;
+    }
 
     const sarmalayici = document.createElement('div');
     sarmalayici.innerHTML = `
@@ -289,6 +342,7 @@ function hsModallariEnjekteEt() {
 function hsGirisModalAc(sekme) {
     hsModallariEnjekteEt();
     document.getElementById('hsGirisModal').classList.add('aktif');
+    if (HS_UYELIK_KAPALI) return;
     hsAuthGoster(sekme || 'giris');
 }
 
@@ -809,4 +863,4 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 function hsProfilAta(profil) { hsMevcutProfil = profil; }
 
-export { HS_EPOSTA_REGEX, hsBekleyenKayitEposta, hsBekleyenSifirlamaEposta, hsMevcutOturum, hsMevcutProfil, hsModalEnjekteEdildiMi, hsSonucGoster, hsOturumDegistiHandler, hsHeaderButonuGuncelle, hesapButonTiklandi, hsModallariEnjekteEt, hsGirisModalAc, hsGirisModalKapat, hsAuthGoster, hsGirisFormSubmit, hsKayitFormSubmit, hsKayitKodFormSubmit, hsSifirlamaIstekFormSubmit, hsSifirlamaKodFormSubmit, hesapCikisYap, hsProfilModalAc, hsProfilModalKapat, hsProfilSekmeGoster, hsProfilSayfasiBaslat, hsProfilVerileriniYukle, hsKullaniciAdiFormSubmit, hsDuzeltmeModalAc, hsDuzeltmeModalKapat, hsDuzeltmeTalebiIptal, hsProfilAta };
+export { HS_EPOSTA_REGEX, HS_UYELIK_KAPALI, hsBekleyenKayitEposta, hsBekleyenSifirlamaEposta, hsMevcutOturum, hsMevcutProfil, hsModalEnjekteEdildiMi, hsSonucGoster, hsOturumDegistiHandler, hsHeaderButonuGuncelle, hesapButonTiklandi, hsModallariEnjekteEt, hsGirisModalAc, hsGirisModalKapat, hsAuthGoster, hsGirisFormSubmit, hsKayitFormSubmit, hsKayitKodFormSubmit, hsSifirlamaIstekFormSubmit, hsSifirlamaKodFormSubmit, hesapCikisYap, hsProfilModalAc, hsProfilModalKapat, hsProfilSekmeGoster, hsProfilSayfasiBaslat, hsProfilVerileriniYukle, hsKullaniciAdiFormSubmit, hsDuzeltmeModalAc, hsDuzeltmeModalKapat, hsDuzeltmeTalebiIptal, hsProfilAta };

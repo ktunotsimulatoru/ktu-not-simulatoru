@@ -104,10 +104,18 @@
             <!-- Üyelik / Giriş Alanı — giriş/kayıt/şifre sıfırlama artık burada değil,
                  site geneli paylaşılan modalda (bkz. script.js: hsGirisModalAc). -->
             <div id="nk-giris-alani">
+                <!-- Üyelik bakım modu (account.mjs: HS_UYELIK_BAKIMDA) açıkken görünür -->
+                <div class="hs-yakinda-kutu hs-uyelik-kapaliyken">
+                    <div class="hs-yakinda-ikon">🚧</div>
+                    <strong>Yapım aşamasında — çok yakında!</strong>
+                    <p>Not Kutusu'nun üyelik kaydı ve girişi şu an geçici olarak kapalı. Hazır olduğunda buradan KTÜ öğrenci e-postanla kayıt olup çıkmış soruları görebilecek ve paylaşabileceksin.</p>
+                </div>
+                <div class="hs-uyelik-acikken">
                 <div class="nk-uyari">
                     🔒 Bu bölümü kullanmak için KTÜ öğrenci e-postan (<strong>@ogr.ktu.edu.tr</strong>) ile giriş yapman gerekiyor. Bu hesabın, sitedeki Not Yakala oyununun liderlik tablosuyla da ortak — aynı hesapla hem çıkmış paylaşabilir hem oyun oynayabilirsin.
                 </div>
                 <button type="button" class="ny-giris-cta-btn" data-nk-click="hsGirisModalAc" data-nk-click-arg0="giris" style="margin: 14px auto 0 auto; display:flex;">🔑 Giriş Yap / Kayıt Ol</button>
+                </div>
             </div>
 
             <!-- Üye Alanı -->
