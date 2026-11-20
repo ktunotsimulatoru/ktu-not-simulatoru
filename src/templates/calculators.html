@@ -1,11 +1,11 @@
 <main>
         <div class="tab-buttons">
-            <a href="harf-notu-hesaplama.html" class="tab-button{{active:harfNotu}}" data-nk-click="openTab" data-nk-click-arg0="@event" data-nk-click-arg1="harfNotu" data-nk-click-prevent="true">Harf Notu Hesaplama</a>
+            <a href="{{#if notKutusu}}harf-notu-hesaplama.html{{else}}index.html{{/if}}" class="tab-button{{active:harfNotu}}" data-nk-click="openTab" data-nk-click-arg0="@event" data-nk-click-arg1="harfNotu" data-nk-click-prevent="true">Harf Notu Hesaplama</a>
             <a href="final-notu-hesaplama.html" class="tab-button{{active:gerekliNot}}" data-nk-click="openTab" data-nk-click-arg0="@event" data-nk-click-arg1="gerekliNot" data-nk-click-prevent="true">Gerekli Final Notu</a>
             <a href="gecme-senaryolari-hesaplama.html" class="tab-button{{active:gecmeSenaryo}}" data-nk-click="openTab" data-nk-click-arg0="@event" data-nk-click-arg1="gecmeSenaryo" data-nk-click-prevent="true">Geçme Senaryoları</a>
             <a href="gano-hesaplama.html" class="tab-button{{active:agnoPlanlayici}}" data-nk-click="openTab" data-nk-click-arg0="@event" data-nk-click-arg1="agnoPlanlayici" data-nk-click-prevent="true">AGNO Hesaplama</a>
             <button class="tab-button{{active:veriPaylasim}}" data-nk-click="openTab" data-nk-click-arg0="@event" data-nk-click-arg1="veriPaylasim" data-nk-click-prevent="true">Ders Verileri</button>
-            <a href="not-kutusu.html" class="tab-button">📚 Not Kutusu</a>
+            {{#if notKutusu}}<a href="not-kutusu.html" class="tab-button">📚 Not Kutusu</a>{{/if}}
         </div>
 
         <div id="harfNotu" class="tab-content{{active:harfNotu}}">
@@ -414,7 +414,7 @@
             <div class="gano-alt-butonlar"><button type="button" class="gano-ders-ekle-btn" data-nk-click="agnoPlanDersEkle">Ders ekle</button><button type="button" class="gano-hesapla-btn" data-nk-click="agnoHesapla">Ortalamayı hesapla</button></div>
             <div class="result-box-wrapper"><div id="agno-sonuc" class="result-box" role="status" aria-live="polite" style="display:none"></div></div>
 
-            <section class="agno-kayit-alani" aria-labelledby="agno-kayit-baslik">
+            {{#if uyelik}}<section class="agno-kayit-alani" aria-labelledby="agno-kayit-baslik">
                 <h3 id="agno-kayit-baslik">Dönem planını hesabında tut</h3>
                 <div id="agno-giris-cagrisi" class="agno-giris-cagrisi">
                     <div><strong>Planlarını kaybetme</strong><p>KTÜ öğrenci hesabınla giriş yaparak dönemlerini güvenli biçimde kaydedebilir, daha sonra açıp güncelleyebilirsin. Hesaplama yapmak için giriş zorunlu değildir.</p></div>
@@ -431,7 +431,7 @@
                     <div class="agno-kayit-listesi-baslik"><span>Hesabına bağlı</span><strong>Kayıtlı dönemler</strong></div>
                     <div id="agno-kayitli-donemler"><p class="veri-yukle">Kaydedilen dönemler yükleniyor...</p></div>
                 </div>
-            </section>
+            </section>{{/if}}
             <p class="info-text"><strong>Kaynak:</strong> KTÜ Önlisans ve Lisans Programlarında Başarı Notunun Değerlendirilmesine Dair Usul ve Esaslar, Madde 11-13 ve Tablo 3; 2026-2027 eğitim öğretim döneminden itibaren geçerlidir. Resmi sonuç için öğrenci bilgi sistemindeki transkript esas alınır.</p>
         </div>
         <div id="veriPaylasim" class="tab-content{{active:veriPaylasim}}">

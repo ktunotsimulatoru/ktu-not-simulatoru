@@ -35,6 +35,15 @@ Node.js 22+ gerekir. İlk kurulumda `npm ci` çalıştırın.
 
 Paketleme PowerShell 7 (`pwsh`) gerektirir. Önizleme, Supabase için boş test yanıtları kullanır; canlı veriye yazmaz, gerçek üyelik ve dosya yüklemeyi sınamaz. Durdurmak için Ctrl+C.
 
+## Özellikleri açıp kapatma (Not Kutusu, üyelik)
+
+`src/ozellikler.json` yayındaki büyük özellikleri belirler. Şu an `"notKutusu": false` ve `"uyelik": false`: site yalnızca not hesaplama araçlarıyla yayınlanır.
+
+- Ana sayfa (`/`) doğrudan Harf Notu hesaplayıcısını açar; "Not Hesaplama / Not Kutusu" seçim ekranı (`src/pages/index.html`) yayınlanmaz ama kaynakta durur.
+- `not-kutusu.html` ve `profil.html` yerine ana sayfaya yönlendiren boş sayfalar ve `_redirects` kuralları üretilir; site haritasından çıkarılır.
+- Hesap butonu, AGNO "hesabına kaydet" alanı, oyun liderlik bağlantıları ve Not Kutusu sekmesi gizlenir. SSS, Kullanım Koşulları ve Gizlilik metinlerinin üyeliksiz sürümü gösterilir.
+- Hiçbir kod silinmedi. Sayfalardaki `{{#if uyelik}} ... {{else}} ... {{/if}}` ve `{{#if notKutusu}} ... {{/if}}` blokları eski içeriği saklar. Geri açmak için ilgili değeri `true` yapıp `npm run build` çalıştırın (Not Kutusu, üyelik açık olmadan açılamaz).
+
 ## Hangi dosyalar yayınlanır?
 
 - **Statik siteye:** yalnızca `dist/` içeriği veya açılmış `release/site.zip`. `index.html` yayın kökünde bulunmalı.

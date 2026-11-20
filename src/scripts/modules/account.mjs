@@ -1,6 +1,7 @@
 import { getSupabase, hsElementPdfMi, NK_ELEMENT_WORKER_URL, hsBeniHatirlaSeciliMi, hsOturumKaliciliginiAyarla } from './api.mjs';
 import { escHtml } from './dom.mjs';
 import { hsGaleriKaydet } from './gallery.mjs';
+import { OZELLIKLER } from './features.mjs';
 
 
 // =============================================================
@@ -24,16 +25,16 @@ import { hsGaleriKaydet } from './gallery.mjs';
 const HS_EPOSTA_REGEX = /^[^\s@]+@ogr\.ktu\.edu\.tr$/i;
 
 // -------------------------------------------------------------
-// ÜYELİK BAKIM MODU ("Yapım aşamasında — Yakında")
-// true iken kayıt ve giriş tamamen kapalıdır: header butonu "Yakında"
-// gösterir, giriş/kayıt penceresi yerine bilgi penceresi açılır ve mevcut
-// oturumlar yok sayılır (Not Kutusu üye alanı, profil, skor kaydı kapalı).
-// Tekrar açmak için yalnızca bunu false yapıp yeniden derleyin.
+// ÜYELİK KAPALI MODU
+// src/ozellikler.json içinde "uyelik": false iken kayıt ve giriş tamamen
+// gizlidir: header'daki hesap butonu, AGNO kayıt alanı ve oyun liderlik
+// bağlantıları görünmez, giriş penceresi açılmaz ve mevcut oturumlar yok
+// sayılır. Tekrar açmak için "uyelik": true yapıp yeniden derleyin.
 //
 // Geliştirici bypass'ı: herhangi bir sayfayı ?gelistirici=1 ile açınca bu
-// tarayıcıda bakım modu atlanır (localStorage); ?gelistirici=0 geri kapatır.
+// tarayıcıda kapalı mod atlanır (localStorage); ?gelistirici=0 geri kapatır.
 // -------------------------------------------------------------
-const HS_UYELIK_BAKIMDA = true;
+const HS_UYELIK_BAKIMDA = !OZELLIKLER.uyelik;
 function hsBakimAtlaniyorMu() {
     try {
         const p = new URLSearchParams(window.location.search).get('gelistirici');
@@ -148,12 +149,11 @@ function hsHeaderButonuGuncelle() {
     const btn = document.getElementById('hesapButonu');
     if (!btn) return;
     if (HS_UYELIK_KAPALI) {
-        btn.classList.remove('hb-giris-yapilmis');
-        btn.classList.add('hb-cikis-yapilmis', 'hb-yakinda');
-        btn.innerHTML = `<span class="hesap-buton-ikon">🚧</span><span class="hesap-buton-metin">Yakında</span>`;
-        btn.setAttribute('aria-label', 'Üyelik yakında');
+        // Üyelik yayında değil: buton hiç gösterilmez (CSS de html[data-uyelik="kapali"] ile gizler).
+        btn.hidden = true;
         return;
     }
+    btn.hidden = false;
     if (hsMevcutOturum) {
         btn.classList.remove('hb-cikis-yapilmis');
         btn.classList.add('hb-giris-yapilmis');
@@ -340,9 +340,9 @@ function hsModallariEnjekteEt() {
 
 
 function hsGirisModalAc(sekme) {
+    if (HS_UYELIK_KAPALI) return; // Üyelik yayında değilken giriş penceresi açılmaz.
     hsModallariEnjekteEt();
     document.getElementById('hsGirisModal').classList.add('aktif');
-    if (HS_UYELIK_KAPALI) return;
     hsAuthGoster(sekme || 'giris');
 }
 

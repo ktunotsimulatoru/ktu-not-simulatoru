@@ -4,6 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { renderPage } = require('./templates.cjs');
 const { verifyFiles } = require('./verify-dist.cjs');
+const { ozellikleriOku } = require('./ozellikler.cjs');
 const root = path.resolve(__dirname, '..');
 const dist = path.resolve(root, 'dist');
 
@@ -42,15 +43,56 @@ function versionHtmlAssets(files) {
         files.set(name, Buffer.from(html));
     }
 }
+// Kapalı bir özelliğin sayfası yayınlanmaz; eski bağlantılar ana sayfaya yönlenir.
+function yonlendirmeSayfasi(hedef) {
+    return `<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
+    <meta http-equiv="refresh" content="0; url=${hedef}">
+    <link rel="canonical" href="https://www.ktunotsimulatoru.com/">
+    <title>KTÜ Not Simülatörü</title>
+</head>
+<body>
+    <p>Bu sayfa şu an kullanılmıyor. <a href="${hedef}">Not hesaplama araçlarına git</a>.</p>
+</body>
+</html>
+`;
+}
+
 async function main() {
+    const ozellikler = ozellikleriOku();
     const files = collect(path.join(root, 'public'));
     function add(name, data) {
         if (files.has(name)) throw new Error(`Çakışan yayın dosyası: ${name}`);
         files.set(name, Buffer.from(data));
     }
-    for (const [name, data] of collect(path.join(root, 'src/pages'))) {
+    // Özellik kapalıyken yayınlanmayan kaynak sayfalar (kaynak kodu yerinde kalır).
+    const kapaliSayfalar = new Set([
+        ...(ozellikler.notKutusu ? [] : ['not-kutusu.html']),
+        ...(ozellikler.uyelik ? [] : ['profil.html'])
+    ]);
+    const sayfalar = collect(path.join(root, 'src/pages'));
+    for (const [name, data] of sayfalar) {
         if (!name.endsWith('.html')) throw new Error(`Sayfa klasöründe beklenmeyen dosya: ${name}`);
+        if (kapaliSayfalar.has(name)) { add(name, renderPage(yonlendirmeSayfasi('index.html'))); continue; }
+        // Not Kutusu kapalıyken "Not Hesaplama / Not Kutusu" seçim ekranı yayınlanmaz;
+        // ana sayfa doğrudan Harf Notu hesaplayıcısını açar (src/pages/index.html korunur).
+        if (name === 'index.html' && !ozellikler.notKutusu) {
+            add(name, renderPage(sayfalar.get('harf-notu-hesaplama.html').toString()));
+            continue;
+        }
         add(name, renderPage(data.toString()));
+    }
+    if (kapaliSayfalar.size) {
+        // Site haritasından kapalı sayfaları ve ana sayfayla aynı içeriği taşıyan harf notu sayfasını çıkar.
+        const gizlenecek = [...kapaliSayfalar, ...(ozellikler.notKutusu ? [] : ['harf-notu-hesaplama.html'])];
+        const sitemap = files.get('sitemap.xml').toString().replace(/\s*<url>\s*<loc>https:\/\/www\.ktunotsimulatoru\.com\/([^<]+)<\/loc>[\s\S]*?<\/url>/g,
+            (blok, sayfa) => gizlenecek.includes(sayfa) ? '' : blok);
+        files.set('sitemap.xml', Buffer.from(sitemap));
+        // Cloudflare Pages için sunucu tarafı yönlendirme; diğer sunucularda yukarıdaki yönlendirme sayfası çalışır.
+        add('_redirects', [...kapaliSayfalar].map(sayfa => `/${sayfa} / 302\n/${sayfa.replace(/\.html$/, '')} / 302`).join('\n') + '\n');
     }
     for (const [source, output, loader] of [
         
@@ -87,7 +129,7 @@ async function main() {
     const bundle = await esbuild.build({
         absWorkingDir: root, entryPoints: [path.join(root, 'src/scripts/app.mjs')], bundle: true,
         format: 'iife', write: false, minify: true, target: 'es2020', charset: 'utf8', legalComments: 'none',
-        define: { __NK_CHART_URL__: JSON.stringify(chartUrl) }
+        define: { __NK_CHART_URL__: JSON.stringify(chartUrl), __NK_OZELLIKLER__: JSON.stringify(ozellikler) }
     });
     add('script.min.js', bundle.outputFiles[0].contents);
     versionHtmlAssets(files);

@@ -1,0 +1,5 @@
+{
+    "_aciklama": "Sitede hangi büyük özelliklerin yayında olacağını belirler. Kod silinmez; false olan özelliğin sayfaları, menü bağlantıları ve arayüzü derlemede gizlenir. Tekrar açmak için true yapıp npm run build çalıştırın.",
+    "notKutusu": false,
+    "uyelik": false
+}

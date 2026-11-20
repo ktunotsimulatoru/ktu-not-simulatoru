@@ -54,7 +54,7 @@
     <main style="padding:0; background:transparent; box-shadow:none; max-width:700px;">
         <a class="legal-geri-link" href="index.html">← Hesaplama araçlarına dön</a>
 
-        <div class="legal-section">
+        <div class="legal-section">{{#if uyelik}}
             <h1>Gizlilik Politikası ve KVKK Aydınlatma Metni</h1>
             <p class="legal-son-guncelleme">Son güncelleme: 22 Eylül 2026</p>
 
@@ -178,7 +178,93 @@
             <h2>15. Politika Güncellemeleri</h2>
             <p>Bu metin, sitedeki özellikler değiştikçe güncellenebilir. Önemli değişiklikler bu sayfa üzerinden ve sayfanın en üstündeki "son güncelleme" tarihiyle duyurulur. Siteyi düzenli kullanıyorsanız bu sayfayı zaman zaman gözden geçirmenizi öneririz.</p>
 
-            <p style="margin-top:1.75rem;"><a class="legal-geri-link" style="margin-bottom:0;" href="index.html">← Hesaplama araçlarına dön</a></p>
+{{else}}
+            <h1>Gizlilik Politikası ve KVKK Aydınlatma Metni</h1>
+            <p class="legal-son-guncelleme">Son güncelleme: 20 Kasım 2026</p>
+
+            <p>KTÜ Not Simülatörü (<strong>ktunotsimulatoru.com</strong>), Karadeniz Teknik Üniversitesi öğrencilerinin not hesaplamalarını kolaylaştırmak amacıyla hazırlanmış, gönüllü ve ücretsiz bir araçtır. Bu metin, siteyi kullanırken hangi verilerin, hangi amaçla ve ne şekilde işlendiğini 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("KVKK") 10. maddesi kapsamında açıklamak için hazırlanmıştır. Bu metin bir hukuki danışmanlık belgesi değildir; amacı, sitenin veri işleme pratiklerini olabildiğince açık ve anlaşılır şekilde anlatmaktır.</p>
+
+            <h2>1. Veri Sorumlusu</h2>
+            <p>Bu site kapsamında kişisel verileriniz, veri sorumlusu sıfatıyla <strong>KTÜ Not Simülatörü</strong> tarafından, aşağıda açıklanan amaç ve sınırlar dahilinde işlenmektedir. Site bir şirket/tüzel kişilik değil, gönüllü ve bireysel bir öğrenci projesi olarak yürütülmektedir. Haklarınızı kullanmak veya sorularınız için iletişim: <a href="mailto:ktunotsimulatoru@gmail.com">ktunotsimulatoru@gmail.com</a></p>
+
+            <h2>2. Üyelik ve Hesap Yoktur</h2>
+            <p>Sitede üyelik, giriş veya kullanıcı hesabı bulunmaz. Harf notu, gerekli final notu, geçme senaryoları, dönem ortalaması ve AGNO hesaplama araçlarının tamamı herkese açıktır. Sizden ad, e-posta adresi, öğrenci numarası veya şifre istenmez. Girdiğiniz notlar tarayıcınızda hesaplanır ve kimliğinizle ilişkilendirilmez.</p>
+
+            <h2>3. Anonim Kullanım İstatistikleri</h2>
+            <p>Sitenin hangi araçların ne sıklıkla kullanıldığını anlayabilmek ve footer'daki "İstatistiksever" bölümündeki genel rakamları (toplam hesaplama sayısı, en çok çıkan notlar vb.) üretebilmek için bazı anonim kullanım kayıtları tutulur:</p>
+            <ul>
+                <li>Hangi hesaplama sekmesinin kullanıldığı ve girilen not/kredi gibi değerler,</li>
+                <li>Cihazınızın mobil olup olmadığı,</li>
+                <li>Siteye hangi genel kaynaktan geldiğiniz (ör. "google", "instagram" — tam adres veya kimlik bilgisi değil),</li>
+                <li>Sayfada geçirilen yaklaşık süre,</li>
+                <li>"Not Yakala" mini oyununda bir oyunun oynandığı ve ulaşılan skor.</li>
+            </ul>
+            <p>Bu kayıtlar kimliğinizle hiçbir şekilde eşleştirilmez; IP adresi, isim, e-posta gibi sizi tanımlayacak bir bilgi bu kayıtlara dahil edilmez ve toplu istatistik üretmek dışında bir amaçla kullanılmaz.</p>
+
+            <h2>4. Gönüllü Paylaşılan Ders Verileri</h2>
+            <p>"Ders Verileri" sekmesinden bir dersin sınıf ortalaması, standart sapması ve öğrenci sayısı gibi bilgilerini diğer öğrencilerle paylaşabilirsiniz. Paylaşımlar isimsizdir; paylaşan kişinin kimliği kaydedilmez ve diğer öğrencilere gösterilmez. Bu alanlara kişisel veri yazmamanızı rica ederiz.</p>
+
+            <h2>5. Anketler</h2>
+            <p>Zaman zaman sitede kısa anketler yayınlanabilir. Anket yanıtlarınız kimliğinizle ilişkilendirilmeden toplanır. Bir anketi yanıtlayıp yanıtlamadığınız veya kapatıp kapatmadığınız bilgisi yalnızca kendi tarayıcınızda tutulur; bu sayede aynı anket size tekrar tekrar gösterilmez, ama bu bilgi bize hiçbir şekilde iletilmez.</p>
+
+            <h2>6. Tarayıcınızda Tuttuğumuz Bilgiler (Çerez Yerine Yerel Depolama)</h2>
+            <p>Site, reklam veya takip amaçlı çerez <strong>kullanmaz</strong>. Bunun yerine, tamamen işlevsel amaçlarla tarayıcınızın kendi yerel depolama alanı (localStorage/sessionStorage) kullanılır:</p>
+            <ul>
+                <li>Seçtiğiniz tema (açık/koyu mod),</li>
+                <li>Kapattığınız duyurular,</li>
+                <li>Yanıtladığınız veya kapattığınız anketler,</li>
+                <li>"Not Yakala" oyununda cihazınızdaki en yüksek skor.</li>
+            </ul>
+            <p>Bu bilgiler yalnızca sizin cihazınızda kalır; tarayıcı verilerinizi temizleyerek istediğiniz zaman silebilirsiniz.</p>
+
+            <h2>7. Verileri Hangi Amaçla İşliyoruz?</h2>
+            <ul>
+                <li>Hesaplama araçlarının ve mini oyunun çalışmasını sağlamak,</li>
+                <li>Site geneli, kişiyle ilişkilendirilmemiş istatistikler üretmek,</li>
+                <li>Hangi araçların daha çok kullanıldığını görüp siteyi geliştirmek,</li>
+                <li>Ders verisi paylaşımı ve anketler yoluyla öğrencilere fayda sağlayan içerik üretmek.</li>
+            </ul>
+
+            <h2>8. Hukuki Sebep</h2>
+            <p>Sitede kimliği belirli bir kişiyle ilişkilendirilen veri toplanmaz. Anonim kullanım istatistikleri, isimsiz ders verileri ve anket yanıtları kimliği belirli veya belirlenebilir bir kişiyle ilişkilendirilmediğinden KVKK anlamında kişisel veri niteliği taşımaz; yine de şeffaflık amacıyla burada belirtilmektedir. Hizmet güvenliği için altyapı sağlayıcılarının tuttuğu sınırlı teknik kayıtlar, KVKK'nın 5/2-f maddesi kapsamındaki meşru menfaat doğrultusunda işlenir.</p>
+
+            <h2>9. Verilerin Aktarıldığı Yerler ve Üçüncü Taraf Hizmetler</h2>
+            <p>Site, aşağıdaki hizmet sağlayıcıların altyapısını kullanır. Bu sağlayıcılar kendi gizlilik politikalarına tabidir:</p>
+            <ul>
+                <li><strong>Supabase</strong> — anonim kullanım istatistikleri, ders verileri, duyurular ve anket yanıtlarının saklandığı veritabanı altyapısı.</li>
+                <li><strong>Cloudflare Pages</strong> — sitenin statik HTML, CSS, JavaScript, font ve görsel dosyalarını sunan barındırma altyapısı.</li>
+            </ul>
+            <p>Chart.js ve Supabase tarayıcı kitaplığı site paketinin içinden sunulur; ayrı bir JavaScript CDN'ine bağlanılmaz. Altyapı sağlayıcıları standart teknik erişim kayıtlarını kendi koşulları kapsamında işleyebilir. Veriler pazarlama amacıyla satılmaz veya kiralanmaz.</p>
+
+            <h2>10. Saklama Süresi</h2>
+            <p>Anonim kullanım istatistikleri, isimsiz ders verileri ve anket yanıtları toplu istatistik amacıyla saklanabilir. Tarayıcınızdaki yerel depolama kayıtları siz silene kadar cihazınızda kalır.</p>
+
+            <h2>11. Veri Güvenliği</h2>
+            <ul>
+                <li>Veritabanı erişimi satır düzeyi güvenlik (RLS) politikaları ve sınırlı sunucu fonksiyonlarıyla denetlenir.</li>
+                <li>Site yalnızca şifreli bağlantı (HTTPS) üzerinden sunulur ve katı içerik güvenliği politikası (CSP) uygular.</li>
+            </ul>
+
+            <h2>12. KVKK Madde 11 Kapsamındaki Haklarınız</h2>
+            <p>KVKK'nın 11. maddesi uyarınca, kişisel verilerinizle ilgili olarak şu haklara sahipsiniz:</p>
+            <ul>
+                <li>Kişisel verinizin işlenip işlenmediğini öğrenme,</li>
+                <li>İşlenmişse buna ilişkin bilgi talep etme,</li>
+                <li>İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme,</li>
+                <li>Yurt içinde/yurt dışında aktarıldığı üçüncü kişileri bilme,</li>
+                <li>Eksik veya yanlış işlenmişse düzeltilmesini isteme,</li>
+                <li>Mevzuatta öngörülen şartlar çerçevesinde silinmesini veya yok edilmesini isteme,</li>
+                <li>Yapılan işlemlerin, verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme,</li>
+                <li>İşlenen verinin münhasıran otomatik sistemler ile analiz edilmesi suretiyle aleyhinize bir sonuç ortaya çıkmasına itiraz etme,</li>
+                <li>Kanuna aykırı işleme nedeniyle zarara uğramanız halinde zararın giderilmesini talep etme.</li>
+            </ul>
+
+            <h2>13. Başvuru Yöntemi</h2>
+            <p>Yukarıdaki haklarınızı kullanmak veya herhangi bir soru sormak için <a href="mailto:ktunotsimulatoru@gmail.com">ktunotsimulatoru@gmail.com</a> adresinden bize e-posta gönderebilirsiniz. Talebiniz makul bir süre içinde yanıtlanır.</p>
+
+            <h2>14. Politika Güncellemeleri</h2>
+            <p>Bu metin, sitedeki özellikler değiştikçe güncellenebilir. Önemli değişiklikler bu sayfa üzerinden ve sayfanın en üstündeki "son güncelleme" tarihiyle duyurulur. Siteyi düzenli kullanıyorsanız bu sayfayı zaman zaman gözden geçirmenizi öneririz.</p>
+{{/if}}            <p style="margin-top:1.75rem;"><a class="legal-geri-link" style="margin-bottom:0;" href="index.html">← Hesaplama araçlarına dön</a></p>
         </div>
     </main>
 
@@ -189,7 +275,7 @@
          </div>
          <div class="footer-ayrac"></div>
          <p style="font-style: italic; font-size: 0.9em;">Bu site gönüllü bir oluşumdur ve Karadeniz Teknik Üniversitesi veya başka bir resmi kurumla doğrudan bağlantısı yoktur.</p>
-         <p><a href="kullanim-kosullari.html">Kullanım Koşulları ve Üyelik Sözleşmesi</a></p>
+         {{#if uyelik}}<p><a href="kullanim-kosullari.html">Kullanım Koşulları ve Üyelik Sözleşmesi</a></p>{{else}}<p><a href="kullanim-kosullari.html">Kullanım Koşulları</a></p>{{/if}}
          <p>İletişim: <a href="mailto:ktunotsimulatoru@gmail.com">ktunotsimulatoru@gmail.com</a></p>
          <p>&copy; <span id="telif-yili">2025</span> KTÜ Not Simülatörü by Mustafa Taş</p>
     </footer>

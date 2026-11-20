@@ -8,17 +8,17 @@
     <link rel="icon" href="favicon-512.png" type="image/png" sizes="512x512" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <title>Kullanım Koşulları - KTÜ Not Simülatörü</title>
-    <meta name="description" content="KTÜ Not Simülatörü üyelik, içerik paylaşımı, moderasyon ve dosya güvenliği kullanım koşulları.">
+    {{#if uyelik}}<meta name="description" content="KTÜ Not Simülatörü üyelik, içerik paylaşımı, moderasyon ve dosya güvenliği kullanım koşulları.">{{else}}<meta name="description" content="KTÜ Not Simülatörü not hesaplama araçlarının ve ders verisi paylaşımının kullanım koşulları.">{{/if}}
     <meta name="robots" content="index, follow">
     <meta property="og:type" content="website">
     <link rel="canonical" href="https://www.ktunotsimulatoru.com/kullanim-kosullari.html">
     <meta property="og:url" content="https://www.ktunotsimulatoru.com/kullanim-kosullari.html">
     <meta property="og:title" content="Kullanım Koşulları - KTÜ Not Simülatörü">
-    <meta property="og:description" content="Üyelik, topluluk paylaşımı, moderasyon ve dosya güvenliği kuralları.">
+    {{#if uyelik}}<meta property="og:description" content="Üyelik, topluluk paylaşımı, moderasyon ve dosya güvenliği kuralları.">{{else}}<meta property="og:description" content="Not hesaplama araçlarının ve ders verisi paylaşımının kullanım kuralları.">{{/if}}
     <meta property="og:image" content="https://www.ktunotsimulatoru.com/og-image.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Kullanım Koşulları - KTÜ Not Simülatörü">
-    <meta name="twitter:description" content="Üyelik, topluluk paylaşımı, moderasyon ve dosya güvenliği kuralları.">
+    {{#if uyelik}}<meta name="twitter:description" content="Üyelik, topluluk paylaşımı, moderasyon ve dosya güvenliği kuralları.">{{else}}<meta name="twitter:description" content="Not hesaplama araçlarının ve ders verisi paylaşımının kullanım kuralları.">{{/if}}
     <meta name="twitter:image" content="https://www.ktunotsimulatoru.com/og-image.png">
     <link rel="stylesheet" href="privacy.css">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
@@ -45,7 +45,7 @@
 
     <main style="padding:0; background:transparent; box-shadow:none; max-width:700px;">
         <a class="legal-geri-link" href="index.html">← Hesaplama araçlarına dön</a>
-        <div class="legal-section">
+        <div class="legal-section">{{#if uyelik}}
             <h1>Kullanım Koşulları ve Üyelik Sözleşmesi</h1>
             <p class="legal-son-guncelleme">Sürüm: 2026-09-22 · Yürürlük tarihi: 22 Eylül 2026</p>
 
@@ -99,7 +99,44 @@
             <h2>12. Uygulanacak Hukuk ve İletişim</h2>
             <p>Emredici kurallar saklı kalmak üzere bu koşullara Türkiye Cumhuriyeti hukuku uygulanır. Sorular, kaldırma talepleri ve itirazlar için <a href="mailto:ktunotsimulatoru@gmail.com">ktunotsimulatoru@gmail.com</a> adresine ulaşabilirsiniz.</p>
 
-            <p style="margin-top:1.75rem;"><a class="legal-geri-link" style="margin-bottom:0;" href="index.html">← Hesaplama araçlarına dön</a></p>
+{{else}}
+            <h1>Kullanım Koşulları</h1>
+            <p class="legal-son-guncelleme">Sürüm: 2026-11-20 · Yürürlük tarihi: 20 Kasım 2026</p>
+
+            <p>Bu koşullar, <strong>ktunotsimulatoru.com</strong> (“Site”) üzerindeki not hesaplama araçlarının ve ders verisi paylaşımının kullanımını düzenler. Siteyi kullanarak bu koşulları kabul etmiş sayılırsınız. Site üyelik veya giriş gerektirmez; kullanıcı hesabı oluşturulmaz.</p>
+
+            <h2>1. Hizmetin Niteliği</h2>
+            <p>Site, KTÜ öğrencilerinin harf notu, gerekli final notu, geçme senaryoları, dönem ortalaması (ANO) ve AGNO hesaplamalarına yardımcı olan bağımsız ve gönüllü bir öğrenci projesidir. Karadeniz Teknik Üniversitesi'nin veya başka bir kamu kurumunun resmî hizmeti değildir. Hesaplamalar ve paylaşılan ders verileri bilgilendirme amaçlıdır; resmî not, transkript, yönetmelik yorumu veya akademik karar yerine geçmez.</p>
+
+            <h2>2. Ders Verisi Paylaşımı</h2>
+            <p>“Ders Verileri” sekmesinden bir dersin sınıf ortalaması, standart sapması ve öğrenci sayısı gibi bilgilerini isimsiz olarak paylaşabilirsiniz. Paylaşım yaparken:</p>
+            <ul>
+                <li>Bildiğiniz kadarıyla doğru bilgi girmeniz gerekir; bilerek yanlış veya yanıltıcı veri paylaşamazsınız.</li>
+                <li>Ders adı gibi alanlara öğrenci numarası, isim, telefon, e-posta veya başka bir kişiye ait kişisel veri yazamazsınız.</li>
+                <li>Reklam, taciz, nefret söylemi veya hukuka aykırı içerik paylaşamazsınız.</li>
+            </ul>
+
+            <h2>3. Moderasyon</h2>
+            <p>Yeni dersler ve paylaşılan ders verileri yayımlanmadan önce veya sonra incelenebilir. Hatalı, tekrarlanan, konu dışı, kişisel veri içeren veya bu koşullara aykırı paylaşımlar düzeltilebilir, reddedilebilir ya da kaldırılabilir.</p>
+
+            <h2>4. Kötüye Kullanım</h2>
+            <p>Sitenin çalışmasını bozmaya yönelik otomatik veya aşırı istek göndermek, güvenlik önlemlerini aşmaya çalışmak ya da paylaşım alanlarını amacı dışında kullanmak yasaktır. Bu durumlarda ilgili erişim sınırlandırılabilir.</p>
+
+            <h2>5. Hizmetin Kullanılabilirliği</h2>
+            <p>Site mevcut haliyle ve ücretsiz olarak sunulur. Bakım, kota, üçüncü taraf hizmeti veya teknik arıza nedeniyle özellikler geçici olarak kullanılamayabilir. Hesaplamalarınızı ve önemli akademik bilgilerinizi kendi kayıtlarınızda da tutmanız önerilir.</p>
+
+            <h2>6. Sorumluluk Sınırı</h2>
+            <p>Hesaplama sonuçlarını ve paylaşılan ders verilerini resmî kaynaklarla doğrulamak kullanıcının sorumluluğundadır. Emredici hukuk kuralları saklı kalmak üzere Site; yanlış veri girilmesi, başka kullanıcıların paylaşımları, resmî sistemlerle farklılık veya hizmet kesintisi nedeniyle alınan akademik kararlardan sorumlu tutulamaz.</p>
+
+            <h2>7. Kişisel Veriler</h2>
+            <p>Sitenin hangi verileri hangi amaçla işlediği <a href="gizlilik-politikasi.html">Gizlilik Politikası ve KVKK Aydınlatma Metni</a>'nde açıklanır.</p>
+
+            <h2>8. Koşulların Güncellenmesi</h2>
+            <p>Bu koşullar sitedeki özellikler veya hukuki gereklilikler değiştiğinde güncellenebilir. Sürüm numarası ve yürürlük tarihi bu sayfanın başında gösterilir.</p>
+
+            <h2>9. Uygulanacak Hukuk ve İletişim</h2>
+            <p>Emredici kurallar saklı kalmak üzere bu koşullara Türkiye Cumhuriyeti hukuku uygulanır. Sorular, kaldırma talepleri ve itirazlar için <a href="mailto:ktunotsimulatoru@gmail.com">ktunotsimulatoru@gmail.com</a> adresine ulaşabilirsiniz.</p>
+{{/if}}            <p style="margin-top:1.75rem;"><a class="legal-geri-link" style="margin-bottom:0;" href="index.html">← Hesaplama araçlarına dön</a></p>
         </div>
     </main>
 

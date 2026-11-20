@@ -1,7 +1,7 @@
 
     <section class="oyun-cta-section">
         <p class="oyun-cta-baslik">🎮 Biraz mola vermek ister misin?</p>
-        <p class="oyun-cta-aciklama">Not Yakala'yı oyna, skorunu liderlik tablosuna kaydet.</p>
+        <p class="oyun-cta-aciklama">{{#if uyelik}}Not Yakala'yı oyna, skorunu liderlik tablosuna kaydet.{{else}}Not Yakala'yı oyna, en yüksek skorunu geçmeye çalış.{{/if}}</p>
         <a href="#" class="footer-oyun-link" data-nk-click="nyModalAc" data-nk-click-arg0="@event" data-nk-click-prevent="true">🎮 Sıkıldıysan bir mola ver</a>
     </section>
 
@@ -30,12 +30,12 @@
 
         <details class="sss-item">
             <summary>AGNO / ANO (not ortalaması) nasıl hesaplanır?</summary>
-            <p>Dönem ANO'su, o dönem aldığınız derslerin kredi ve harf notu katsayılarının ağırlıklı ortalamasıdır. AGNO ise ilk dönemden itibaren ortalamaya katılan bütün dersleri kapsar. "AGNO Hesaplama" ekranında yalnızca dönem derslerini girerek ANO'yu; mevcut AGNO ve toplam krediyi de girerek yeni AGNO'yu ve hedef için gereken dönem ortalamasını hesaplayabilirsin. Giriş yaparsan dönem planlarını hesabında saklayabilirsin.</p>
+            <p>Dönem ANO'su, o dönem aldığınız derslerin kredi ve harf notu katsayılarının ağırlıklı ortalamasıdır. AGNO ise ilk dönemden itibaren ortalamaya katılan bütün dersleri kapsar. "AGNO Hesaplama" ekranında yalnızca dönem derslerini girerek ANO'yu; mevcut AGNO ve toplam krediyi de girerek yeni AGNO'yu ve hedef için gereken dönem ortalamasını hesaplayabilirsin.{{#if uyelik}} Giriş yaparsan dönem planlarını hesabında saklayabilirsin.{{/if}}</p>
         </details>
 
         <details class="sss-item">
             <summary>KTÜ Not Simülatörü ücretsiz mi, üyelik gerekiyor mu?</summary>
-            <p>Evet, site tamamen ücretsizdir ve hesaplama araçlarını kullanmak için herhangi bir üyelik ya da giriş gerekmez. Hesap sistemi yalnızca isteğe bağlı olarak mini oyundaki liderlik tablosu için kullanılır.</p>
+            <p>{{#if uyelik}}Evet, site tamamen ücretsizdir ve hesaplama araçlarını kullanmak için herhangi bir üyelik ya da giriş gerekmez. Hesap sistemi yalnızca isteğe bağlı olarak mini oyundaki liderlik tablosu için kullanılır.{{else}}Evet, site tamamen ücretsizdir. Bütün hesaplama araçları üyelik ya da giriş gerektirmeden kullanılabilir.{{/if}}</p>
         </details>
 
         <details class="sss-item">

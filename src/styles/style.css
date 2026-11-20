@@ -2668,11 +2668,16 @@ main { margin-top: 1.5rem; }
 #agno-kayit-mesaj:not(:empty) { margin:12px 0; }
 @media(max-width:720px){.agno-girdi-grid,.agno-kayit-formu{grid-template-columns:1fr}.agno-giris-cagrisi,.agno-kayit-karti{align-items:flex-start;flex-direction:column}.agno-kayit-eylemler{width:100%}.agno-kayit-ac-btn,.agno-kayit-sil-btn{flex:1}.agno-kayit-listesi-baslik{align-items:flex-start;flex-direction:column;gap:2px}}
 
-/* ===== Üyelik bakım modu ("Yapım aşamasında — Yakında") ===== */
-/* Varsayılan: kapalı görünüm; account.mjs üyelik açıksa html[data-uyelik="acik"] yapar. */
+/* ===== Üyelik açık/kapalı görünümü ===== */
+/* Derleme <html data-uyelik="acik|kapali"> yazar (src/ozellikler.json); account.mjs aynı işareti günceller. */
 .hs-uyelik-acikken { display: none; }
 html[data-uyelik="acik"] .hs-uyelik-acikken { display: block; }
 html[data-uyelik="acik"] .hs-uyelik-kapaliyken { display: none; }
+/* Üyelik yayında değilken hesap butonu, AGNO kayıt alanı ve oyun liderlik bağlantıları hiç görünmez. */
+html[data-uyelik="kapali"] .hesap-buton,
+html[data-uyelik="kapali"] .agno-kayit-alani,
+html[data-uyelik="kapali"] .ny-alt-linkler,
+html[data-uyelik="kapali"] .hs-uyelik-kapaliyken { display: none !important; }
 .hs-yakinda-kutu {
     text-align: center;
     padding: 22px 18px;

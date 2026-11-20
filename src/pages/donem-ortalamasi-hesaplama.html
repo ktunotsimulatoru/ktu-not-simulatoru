@@ -107,7 +107,7 @@
                 "name": "KTÜ Not Simülatörü ücretsiz mi, üyelik gerekiyor mu?",
                 "acceptedAnswer": {
                     "@type": "Answer",
-                    "text": "Evet, bütün hesaplama araçları girişsiz ve ücretsiz kullanılabilir. İsteğe bağlı KTÜ öğrenci hesabı; AGNO dönem planlarını kaydetmek, Not Kutusu dosyalarına erişmek ve Not Yakala liderlik tablosuna katılmak için kullanılır."
+                    "text": "{{#if uyelik}}Evet, bütün hesaplama araçları girişsiz ve ücretsiz kullanılabilir. İsteğe bağlı KTÜ öğrenci hesabı; AGNO dönem planlarını kaydetmek, Not Kutusu dosyalarına erişmek ve Not Yakala liderlik tablosuna katılmak için kullanılır.{{else}}Evet, site tamamen ücretsizdir. Bütün hesaplama araçları üyelik ya da giriş gerektirmeden kullanılabilir.{{/if}}"
                 }
             },
             {
@@ -143,10 +143,10 @@
                     <span class="icon-sun">☀️</span>
                     <span class="toggle-label">Karanlık</span>
                 </button>
-                <button class="hesap-buton hb-cikis-yapilmis" id="hesapButonu" data-nk-click="hesapButonTiklandi" data-nk-click-arg0="@event" aria-label="Hesabım">
+                {{#if uyelik}}<button class="hesap-buton hb-cikis-yapilmis" id="hesapButonu" data-nk-click="hesapButonTiklandi" data-nk-click-arg0="@event" aria-label="Hesabım">
                     <span class="hesap-buton-ikon">🔑</span>
                     <span class="hesap-buton-metin">Giriş Yap</span>
-                </button>
+                </button>{{/if}}
             </div>
         </div>
     </header>

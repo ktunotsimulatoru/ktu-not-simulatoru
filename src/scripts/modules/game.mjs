@@ -1,4 +1,4 @@
-import { hsMevcutOturum, hsMevcutProfil, hsGirisModalAc, hsProfilAta } from './account.mjs';
+import { HS_UYELIK_KAPALI, hsMevcutOturum, hsMevcutProfil, hsGirisModalAc, hsProfilAta } from './account.mjs';
 import { getSupabase } from './api.mjs';
 
 // ============================================================
@@ -274,7 +274,11 @@ function nyOyunBitti() {
     nyEkranGoster('bitti');
 
     const kayitAlani = document.getElementById('nySkorKayitAlani');
-    if (hsMevcutOturum) {
+    if (HS_UYELIK_KAPALI) {
+        // Üyelik yayında değil: liderlik tablosuna kayıt daveti gösterilmez.
+        kayitAlani.replaceChildren();
+        nyMisafirOyunKaydet(nyPuan);
+    } else if (hsMevcutOturum) {
         kayitAlani.innerHTML = '<p class="ny-ipucu">Skor kaydediliyor...</p>';
         nySkorGonder(nyPuan);
     } else {
@@ -341,6 +345,7 @@ function nyEscapeHtml(str) {
 function nyHesapDurumuGuncelle() {
     const el = document.getElementById('nyHesapDurumu');
     if (!el) return;
+    if (HS_UYELIK_KAPALI) { el.replaceChildren(); return; }
     if (hsMevcutOturum) {
         const ad = hsMevcutProfil && hsMevcutProfil.kullanici_adi;
         el.innerHTML = ad

@@ -107,7 +107,7 @@ async function agnoDonemSil(id){
 }
 function agnoSayfasiBaslat(){
     if(agnoBaslatildi||!document.getElementById('agnoPlanlayici'))return;agnoBaslatildi=true;
-    const yil=document.getElementById('agno-yil'),simdi=new Date().getFullYear();for(let y=simdi+1;y>=2015;y--){const o=document.createElement('option');o.value=y;o.textContent=`${y}-${y+1}`;if(y===simdi)o.selected=true;yil.appendChild(o);}
+    const yil=document.getElementById('agno-yil'),simdi=new Date().getFullYear();if(yil)for(let y=simdi+1;y>=2015;y--){const o=document.createElement('option');o.value=y;o.textContent=`${y}-${y+1}`;if(y===simdi)o.selected=true;yil.appendChild(o);}
     agnoPlanDersEkle();agnoPlanDersEkle();
     window.addEventListener('hesapDurumuDegisti',agnoKayitDurumunuGuncelle);agnoKayitDurumunuGuncelle();
 }
