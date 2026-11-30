@@ -18,7 +18,8 @@ test('Tekrar edilen dersin eski notu kendi yarıyıl ortalamasında kalır, gene
     // AGNO: FF düştü -> (3*4 + 2*3 + 2*4 + 3.5*4) / 15 = 40/15 = 2.67
     assert.equal(d2.agno,2.67); assert.equal(d2.agnoKredi,15);
     assert.deepEqual(d1.dersler[0].yerineGecen,{donemSira:2,not:'CC'});
-    assert.deepEqual(d2.dersler[0].tekrar,{donemSira:1,not:'FF'});
+    // Tekrarsız olsaydı: (0*4 + 3*4 + 2*3 + 3.5*4) / 15 = 32/15 = 2.13; tekrarla 2.67 -> +0.54
+    assert.deepEqual(d2.dersler[0].tekrar,{donemSira:1,not:'FF',agnoTekrarsiz:2.13,agno:2.67,fark:0.54});
     assert.equal(r.agno,2.67); assert.equal(r.tekrarAlinacaklar.length,0);
 });
 
@@ -31,6 +32,8 @@ test('Not yükseltmede en son not geçerlidir; düşük gelse bile',async()=>{
     assert.equal(r.donemler[0].agno,3);
     assert.equal(r.agno,2); assert.equal(r.agnoKredi,6);
     assert.deepEqual(r.tekrarAlinacaklar.map(d=>d.ad),['Statik']);
+    // CC -> FF: tekrarsız 3.00, tekrarla 2.00
+    assert.equal(r.donemler[1].dersler[0].tekrar.fark,-1);
     assert.equal(r.tamamlananKredi,3);
 });
 
@@ -83,6 +86,9 @@ test('Kalınan dersler sonraki yarıyılların ekleme listesinde çıkar; ekleni
     ]});
     assert.deepEqual(r.donemler[0].eklenebilir,[]);
     assert.deepEqual(r.donemler[1].eklenebilir.map(d=>d.ad),['Kimya']);
+    // Geçilen ve AA olmayan dersler yükseltme listesinde; AA olan Mat listede yok
+    const y=transkriptHesapla({donemler:[{dersler:[ders('Mat',4,'AA'),ders('Statik',3,'CB'),ders('Staj','', 'G'),ders('Fizik',4,'FF')]},{dersler:[]}]}).donemler[1];
+    assert.deepEqual(y.yukseltilebilir.map(d=>[d.ad,d.not]),[['Statik','CB']]);
     assert.deepEqual(r.donemler[2].eklenebilir.map(d=>d.ad).sort(),['Fizik I','Kimya']);
     assert.equal(r.tekrarAlinacaklar.find(d=>d.ad==='Fizik I').planlandi,true);
     assert.equal(r.tekrarAlinacaklar.find(d=>d.ad==='Kimya').planlandi,false);
@@ -140,6 +146,8 @@ test('Plandan gelen ders anahtarla eşleşir: seçmeli yuvasına farklı ders al
         {dersler:[ders('Robotik',3,'BB',{anahtar:'yuva:5.7',akts:4}),ders('statik',3,'CC')]}
     ]});
     assert.deepEqual(r.donemler[1].dersler.map(d=>d.tekrar&&d.tekrar.not),['FF','DD']);
+    // Aynı yarıyıldaki iki tekrarın etkisi ayrı ayrı hesaplanır: tekrarsız (16+0+6)/10=2.20 ve (16+9+3)/10=2.80
+    assert.deepEqual(r.donemler[1].dersler.map(d=>d.tekrar.fark),[0.9,0.3]);
     // AGNO: Isı 16 + Robotik 9 + Statik 6 = 31 / 10
     assert.equal(r.agno,3.1); assert.equal(r.agnoKredi,10);
     assert.equal(r.tekrarAlinacaklar.length,0);

@@ -137,11 +137,18 @@ function transkriptHesapla({ donemler = [], hedefAgno = null } = {}) {
         for (const d of sonNotlu.values())
             if (d.basari === 'kaldi' && d.adli && !buDonemAnahtarlar.has(d.anahtar))
                 eklenebilir.push({ ad: d.ad, kredi: d.kredi, akts: d.akts, anahtar: d.hamAnahtar, neden: 'kaldi', not: d.not, donemSira: d.donemSira });
+        // Not yükseltmek için tekrar alınabilecekler (m.29/5): geçilmiş, ortalamaya giren ve AA
+        // olmayan dersler.
+        const yukseltilebilir = [];
+        for (const d of sonNotlu.values())
+            if (d.basari === 'gecti' && d.katsayi != null && d.not !== 'AA' && d.adli && !buDonemAnahtarlar.has(d.anahtar))
+                yukseltilebilir.push({ ad: d.ad, kredi: d.kredi, akts: d.akts, anahtar: d.hamAnahtar, not: d.not, donemSira: d.donemSira });
         for (const d of pasifKalan.values())
             if (d.adli && !buDonemAnahtarlar.has(d.anahtar))
                 eklenebilir.push({ ad: d.ad, kredi: d.kredi, akts: d.akts, anahtar: d.hamAnahtar, neden: 'alinmadi', not: '', donemSira: d.donemSira });
 
         const notlular = denemeler.filter(d => d.tur === 'notlu');
+        const tekrarlar = [];           // bu yarıyıldaki [yeni deneme, yerine geçtiği eski deneme] çiftleri
         const ano = ortalama(notlular);
         const dcGecer = ano.deger != null && ano.deger >= DC_ESIGI;
 
@@ -153,6 +160,7 @@ function transkriptHesapla({ donemler = [], hedefAgno = null } = {}) {
             const onceki = sonNotlu.get(d.anahtar);
             if (onceki) {
                 d.tekrar = { donemSira: onceki.donemSira, not: onceki.not };
+                tekrarlar.push([d, onceki]);
                 onceki.yerineGecen = { donemSira: sira, not: d.not };
             }
             sonNotlu.set(d.anahtar, d);
@@ -162,6 +170,17 @@ function transkriptHesapla({ donemler = [], hedefAgno = null } = {}) {
             if (d.tur === 'pasif' && !sonNotlu.has(d.anahtar)) pasifKalan.set(d.anahtar, d);
 
         const agno = ortalama(sonNotlu.values());
+        // Tekrarın AGNO'ya etkisi: bu yarıyıl sonundaki AGNO ile, yalnızca o ders tekrar edilmemiş
+        // (eski not hâlâ geçerli) olsaydı çıkacak AGNO arasındaki fark. Ekranda görünen iki
+        // ondalıklı değerler üzerinden hesaplanır ki kullanıcının gördüğü sayılarla tutsun.
+        for (const [yeni, eski] of tekrarlar) {
+            const kredi = agno.kredi - (yeni.katsayi == null ? 0 : yeni.kredi) + (eski.katsayi == null ? 0 : eski.kredi);
+            const puan = agno.puan - (yeni.katsayi == null ? 0 : yeni.kredi * yeni.katsayi) + (eski.katsayi == null ? 0 : eski.kredi * eski.katsayi);
+            const tekrarsiz = kredi > 0 ? yuvarla2(puan / kredi) : null;
+            yeni.tekrar.agnoTekrarsiz = tekrarsiz;
+            yeni.tekrar.agno = agno.deger;
+            yeni.tekrar.fark = tekrarsiz == null || agno.deger == null ? null : yuvarla2(agno.deger - tekrarsiz);
+        }
         donemSonuclari.push({
             id: donem?.id ?? null,
             sira,
@@ -173,7 +192,8 @@ function transkriptHesapla({ donemler = [], hedefAgno = null } = {}) {
             notluDersSayisi: notlular.length,
             onur: onurDurumu(ano.deger),
             ustYariyilEngeli: sira === UST_YARIYIL_KONTROL_SIRASI && agno.deger != null && agno.deger < UST_YARIYIL_ESIGI,
-            eklenebilir
+            eklenebilir,
+            yukseltilebilir
         });
     });
 

@@ -24,6 +24,7 @@ const PLAN_KIMLIGI = /^[a-z0-9]+(?:-{1,2}[a-z0-9]+)*$/;   // fakulte--bolum--pla
 let baslatildi = false;
 const istatistikZamanlayicilar = new Map();   // yarıyıl id -> bekleyen kayıt
 const eklenebilirler = new Map();        // yarıyıl id -> o yarıyıla eklenebilecek kalan/alınmamış dersler
+const yukseltilebilirler = new Map();    // yarıyıl id -> not yükseltmek için tekrar alınabilecek geçilmiş dersler
 const istatistikSonImza = new Map();   // yarıyıl id -> en son kaydedilen özetin imzası
 const ISTATISTIK_GECIKME_MS = 2500;
 
@@ -176,7 +177,11 @@ function dersEtiketleri(d) {
     if (d.tur === 'pasif') e.push(['notr', 'Bu yarıyıl alınmadı; ortalamalara girmez.']);
     if (d.tur === 'eksik') e.push(['uyari', 'Hesaba katılması için kredi gir (kredisiz dersse 0 yaz).']);
     if (d.kredisiz && d.tur !== 'pasif') e.push(['notr', 'Kredisiz ders: ortalamaya girmez, geçme durumu izlenir.']);
-    if (d.tekrar) e.push(['bilgi', `Tekrar: önceki not ${d.tekrar.not} (${d.tekrar.donemSira}. yarıyıl) AGNO'dan düştü.`]);
+    if (d.tekrar) {
+        const t = d.tekrar, gecis = `${t.not} → ${d.not}`;
+        if (t.fark == null || t.fark === 0) e.push(['bilgi', `Tekrar (${t.donemSira}. yarıyıldan): ${gecis}. AGNO'nu değiştirmedi.`]);
+        else e.push([t.fark > 0 ? 'olumlu' : 'olumsuz', `Tekrar (${t.donemSira}. yarıyıldan): ${gecis}. AGNO'nu ${Math.abs(t.fark).toFixed(2)} puan ${t.fark > 0 ? 'yükseltti' : 'düşürdü'} (${sayi2(t.agnoTekrarsiz)} → ${sayi2(t.agno)}).`]);
+    }
     if (d.dcKosulu === 'gecti') e.push(['olumlu', 'DC: dönem ANO en az 2.00 olduğu için geçti.']);
     if (d.dcKosulu === 'kaldi') e.push(['olumsuz', 'DC: dönem ANO 2.00 altında olduğu için kaldı.']);
     if (d.yerineGecen) e.push(['bilgi', `${d.yerineGecen.donemSira}. yarıyılda tekrar alındı (${d.yerineGecen.not}). Bu not dönem ANO'sunda kalır, AGNO'ya girmez.`]);
@@ -242,10 +247,11 @@ function trSonuclariGuncelle() {
             document.getElementById(`tr-ders-${d.id}`)?.classList.toggle('tr-ders-degisti', !!d.yerineGecen);
         }
         eklenebilirler.set(donem.id, s.eklenebilir);
+        yukseltilebilirler.set(donem.id, s.yukseltilebilir);
         const buton = document.getElementById(`tr-ekle-btn-${donem.id}`);
         if (buton) buton.textContent = s.eklenebilir.length ? `+ Ders ekle (${s.eklenebilir.length} kalan ders var)` : '+ Ders ekle';
         const menu = document.getElementById(`tr-ekle-menu-${donem.id}`);
-        if (menu && !menu.hidden) { if (s.eklenebilir.length) menu.innerHTML = ekleMenuHtml(donem.id); else ekleMenuKapat(donem.id); }
+        if (menu && !menu.hidden) { if (s.eklenebilir.length || s.yukseltilebilir.length) menu.innerHTML = ekleMenuHtml(donem.id); else ekleMenuKapat(donem.id); }
     });
     ozet.innerHTML = ozetHtml(r);
 }
@@ -287,9 +293,15 @@ function trDersEkle(donemId, veri) {
 // "yeni boş ders" seçeneğini listeleyen bir menü açar; yoksa doğrudan boş satır ekler.
 function ekleMenuHtml(donemId) {
     const ogeler = eklenebilirler.get(donemId) ?? [];
-    return `<div class="tr-ekle-menu-baslik">Kalan ve alınmamış dersler</div>` + ogeler.map((o, i) =>
-        `<button type="button" class="tr-ekle-oge" data-nk-click="trKalanEkle" data-nk-click-arg0="#${donemId}" data-nk-click-arg1="#${i}"><strong>${escHtml(o.ad)}</strong><span>${o.kredi ? krediYaz(o.kredi) + ' kredi · ' : ''}${o.neden === 'kaldi' ? o.not + ' ile kalındı' : 'alınmadı'} · ${o.donemSira}. yarıyıl</span></button>`).join('') +
-        `<button type="button" class="tr-ekle-oge tr-ekle-bos" data-nk-click="trDersEkle" data-nk-click-arg0="#${donemId}"><strong>Yeni boş ders</strong><span>Listede olmayan bir dersi elle gir</span></button>`;
+    const yukseltme = yukseltilebilirler.get(donemId) ?? [];
+    let html = `<button type="button" class="tr-ekle-oge tr-ekle-bos" data-nk-click="trDersEkle" data-nk-click-arg0="#${donemId}"><strong>Yeni boş ders</strong><span>Listede olmayan bir dersi elle gir</span></button>`;
+    if (ogeler.length) html += `<div class="tr-ekle-menu-baslik">Kalan ve alınmamış dersler</div>` + ogeler.map((o, i) =>
+        `<button type="button" class="tr-ekle-oge" data-nk-click="trKalanEkle" data-nk-click-arg0="#${donemId}" data-nk-click-arg1="#${i}"><strong>${escHtml(o.ad)}</strong><span>${o.kredi ? krediYaz(o.kredi) + ' kredi · ' : ''}${o.neden === 'kaldi' ? o.not + ' ile kalındı' : 'alınmadı'} · ${o.donemSira}. yarıyıl</span></button>`).join('');
+    // Geçilen dersler çok olabildiği için düğme yerine açılır listede sunulur.
+    if (yukseltme.length) html += `<label class="tr-ekle-menu-baslik" for="tr-yukselt-${donemId}">Not yükseltmek için geçtiğin bir dersi tekrar al</label>
+        <select class="tr-yukselt-sec" id="tr-yukselt-${donemId}" data-donem="${donemId}" data-nk-change="trYukseltmeEkle" data-nk-change-arg0="@this"><option value="">-- Ders seç --</option>${yukseltme.map((o, i) =>
+            `<option value="${i}">${escHtml(o.ad)} · ${o.not} · ${o.donemSira}. yarıyıl</option>`).join('')}</select>`;
+    return html;
 }
 
 function ekleMenuKapat(donemId) {
@@ -300,12 +312,19 @@ function ekleMenuKapat(donemId) {
 
 function trDersEkleTikla(donemId) {
     const menu = document.getElementById(`tr-ekle-menu-${donemId}`);
-    if (!(eklenebilirler.get(donemId) ?? []).length || !menu) { trDersEkle(donemId); return; }
+    if (!((eklenebilirler.get(donemId) ?? []).length + (yukseltilebilirler.get(donemId) ?? []).length) || !menu) { trDersEkle(donemId); return; }
     if (!menu.hidden) { ekleMenuKapat(donemId); return; }
     menu.innerHTML = ekleMenuHtml(donemId);
     menu.hidden = false;
     document.getElementById(`tr-ekle-btn-${donemId}`)?.setAttribute('aria-expanded', 'true');
     menu.querySelector('button')?.focus();
+}
+
+function trYukseltmeEkle(el) {
+    const donemId = Number(el?.dataset?.donem);
+    const secenek = el?.value === '' ? null : yukseltilebilirler.get(donemId)?.[Number(el.value)];
+    if (!secenek) return;
+    trDersEkle(donemId, { ad: secenek.ad, kredi: String(secenek.kredi), anahtar: secenek.anahtar || '', akts: secenek.akts || 0 });
 }
 
 function trKalanEkle(donemId, index) {
@@ -526,4 +545,4 @@ function transkriptSayfasiBaslat() {
     agnoModSec(mod);
 }
 
-export { trDersEkleTikla, trPlanFakulteSecildi, trPlanBolumSecildi, trPlanSurumSecildi, trPlanUygula, trAlanDegisti, trPasifDegistir, trDersEkle, trKalanEkle, trDersSil, trDonemEkle, trDonemSil, trHedefDegisti, trTemizle, trDisaAktar, trIceAktar, trSonuclariGuncelle, agnoModSec, transkriptSayfasiBaslat };
+export { trYukseltmeEkle, trDersEkleTikla, trPlanFakulteSecildi, trPlanBolumSecildi, trPlanSurumSecildi, trPlanUygula, trAlanDegisti, trPasifDegistir, trDersEkle, trKalanEkle, trDersSil, trDonemEkle, trDonemSil, trHedefDegisti, trTemizle, trDisaAktar, trIceAktar, trSonuclariGuncelle, agnoModSec, transkriptSayfasiBaslat };

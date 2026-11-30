@@ -2221,6 +2221,8 @@ main { margin-top: 1.5rem; }
 .tr-ekle-oge strong { font-size: .88em; font-weight: 600; overflow-wrap: anywhere; }
 .tr-ekle-oge span { font-size: .76em; color: var(--small-text); }
 .tr-ekle-bos { border-style: dashed; }
+.tr-ekle-menu-baslik { display: block; margin-top: 4px; }
+.tr-yukselt-sec { width: 100%; min-height: 42px; padding: 0 10px; border: 1px solid var(--tab-border); border-radius: var(--radius-md); background: var(--main-bg); color: var(--text-color); font: 500 .86rem 'Poppins', sans-serif; }
 
 .tr-donem-sonuc { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--tab-border); }
 .tr-sonuc-satir { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
