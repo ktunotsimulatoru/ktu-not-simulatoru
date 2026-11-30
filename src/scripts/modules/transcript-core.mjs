@@ -180,6 +180,22 @@ function transkriptHesapla({ donemler = [], hedefAgno = null } = {}) {
             yeni.tekrar.agnoTekrarsiz = tekrarsiz;
             yeni.tekrar.agno = agno.deger;
             yeni.tekrar.fark = tekrarsiz == null || agno.deger == null ? null : yuvarla2(agno.deger - tekrarsiz);
+            yeni.tekrar.tekBasina = tekrarlar.length === 1;
+        }
+        // Aynı yarıyılda birden çok tekrar varsa tek tek etkiler ayrı başlangıç noktalarına göre
+        // hesaplandığı için yan yana okunamaz ("1.90 → 1.96" ve "1.87 → 1.96"). Bu yüzden yarıyılın
+        // bütün tekrarlarının birlikte etkisi de verilir: hiçbiri tekrar edilmemiş olsaydı çıkacak
+        // AGNO ile gerçekleşen AGNO.
+        let tekrarEtkisi = null;
+        if (tekrarlar.length) {
+            let kredi = agno.kredi, puan = agno.puan;
+            for (const [yeni, eski] of tekrarlar) {
+                kredi += (eski.katsayi == null ? 0 : eski.kredi) - (yeni.katsayi == null ? 0 : yeni.kredi);
+                puan += (eski.katsayi == null ? 0 : eski.kredi * eski.katsayi) - (yeni.katsayi == null ? 0 : yeni.kredi * yeni.katsayi);
+            }
+            const tekrarsiz = kredi > 0 ? yuvarla2(puan / kredi) : null;
+            tekrarEtkisi = { adet: tekrarlar.length, agnoTekrarsiz: tekrarsiz, agno: agno.deger,
+                fark: tekrarsiz == null || agno.deger == null ? null : yuvarla2(agno.deger - tekrarsiz) };
         }
         donemSonuclari.push({
             id: donem?.id ?? null,
@@ -190,6 +206,7 @@ function transkriptHesapla({ donemler = [], hedefAgno = null } = {}) {
             agno: agno.deger,
             agnoKredi: agno.kredi,
             notluDersSayisi: notlular.length,
+            tekrarEtkisi,
             onur: onurDurumu(ano.deger),
             ustYariyilEngeli: sira === UST_YARIYIL_KONTROL_SIRASI && agno.deger != null && agno.deger < UST_YARIYIL_ESIGI,
             eklenebilir,

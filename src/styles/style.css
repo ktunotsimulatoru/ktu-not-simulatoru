@@ -2251,6 +2251,7 @@ main { margin-top: 1.5rem; }
 .tr-sonuc-agno { border-color: var(--input-focus-border); background: var(--result-bg); }
 .tr-rozet { margin: 8px 0 0; padding: 8px 12px; border-radius: var(--radius-md); font-size: .82em; line-height: 1.5; }
 .tr-rozet-onur { border: 1px solid rgba(23,201,100,.3); background: rgba(23,201,100,.1); }
+.tr-rozet-tekrar { border: 1px solid var(--result-border); background: var(--result-bg); }
 .tr-rozet-uyari { border: 1px solid var(--error-border); background: var(--error-bg); color: var(--error-text); }
 
 .tr-liste { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--tab-border); border-radius: var(--radius-lg); background: var(--tab-bg); }

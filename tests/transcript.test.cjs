@@ -19,7 +19,8 @@ test('Tekrar edilen dersin eski notu kendi yarıyıl ortalamasında kalır, gene
     assert.equal(d2.agno,2.67); assert.equal(d2.agnoKredi,15);
     assert.deepEqual(d1.dersler[0].yerineGecen,{donemSira:2,not:'CC'});
     // Tekrarsız olsaydı: (0*4 + 3*4 + 2*3 + 3.5*4) / 15 = 32/15 = 2.13; tekrarla 2.67 -> +0.54
-    assert.deepEqual(d2.dersler[0].tekrar,{donemSira:1,not:'FF',oncekiBasari:'kaldi',agnoTekrarsiz:2.13,agno:2.67,fark:0.54});
+    assert.deepEqual(d2.dersler[0].tekrar,{donemSira:1,not:'FF',oncekiBasari:'kaldi',agnoTekrarsiz:2.13,agno:2.67,fark:0.54,tekBasina:true});
+    assert.deepEqual(d2.tekrarEtkisi,{adet:1,agnoTekrarsiz:2.13,agno:2.67,fark:0.54}); assert.equal(d1.tekrarEtkisi,null);
     assert.equal(r.agno,2.67); assert.equal(r.tekrarAlinacaklar.length,0);
 });
 
@@ -157,6 +158,9 @@ test('Plandan gelen ders anahtarla eşleşir: seçmeli yuvasına farklı ders al
     assert.deepEqual(r.donemler[1].dersler.map(d=>d.tekrar&&d.tekrar.not),['FF','DD']);
     // Aynı yarıyıldaki iki tekrarın etkisi ayrı ayrı hesaplanır: tekrarsız (16+0+6)/10=2.20 ve (16+9+3)/10=2.80
     assert.deepEqual(r.donemler[1].dersler.map(d=>d.tekrar.fark),[0.9,0.3]);
+    // İki tekrar birlikte: hiçbiri olmasaydı (16+0+3)/10=1.90, şimdi 3.10; tek tek etkiler ayrı başlangıçlara göre
+    assert.deepEqual(r.donemler[1].tekrarEtkisi,{adet:2,agnoTekrarsiz:1.9,agno:3.1,fark:1.2});
+    assert.deepEqual(r.donemler[1].dersler.map(d=>d.tekrar.tekBasina),[false,false]);
     // AGNO: Isı 16 + Robotik 9 + Statik 6 = 31 / 10
     assert.equal(r.agno,3.1); assert.equal(r.agnoKredi,10);
     assert.equal(r.tekrarAlinacaklar.length,0);

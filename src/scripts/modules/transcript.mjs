@@ -189,7 +189,11 @@ function dersEtiketleri(d) {
     if (d.tekrar) {
         const t = d.tekrar, gecis = `${t.not} → ${d.not}`;
         if (t.fark == null || t.fark === 0) e.push(['bilgi', `Tekrar (${t.donemSira}. yarıyıldan): ${gecis}. AGNO'nu değiştirmedi.`]);
-        else e.push([t.fark > 0 ? 'olumlu' : 'olumsuz', `Tekrar (${t.donemSira}. yarıyıldan): ${gecis}. AGNO'nu ${Math.abs(t.fark).toFixed(2)} puan ${t.fark > 0 ? 'yükseltti' : 'düşürdü'} (${sayi2(t.agnoTekrarsiz)} → ${sayi2(t.agno)}).`]);
+        // Yarıyılda tek tekrar varsa önce/sonra AGNO'su gösterilir. Birden çok tekrar varsa her
+        // dersin başlangıç noktası farklı olduğu için yalnızca kendi payı yazılır; toplam etki
+        // yarıyıl sonucunda verilir (bkz. donemSonucHtml).
+        else if (t.tekBasina) e.push([t.fark > 0 ? 'olumlu' : 'olumsuz', `Tekrar (${t.donemSira}. yarıyıldan): ${gecis}. AGNO'nu ${Math.abs(t.fark).toFixed(2)} puan ${t.fark > 0 ? 'yükseltti' : 'düşürdü'} (${sayi2(t.agnoTekrarsiz)} → ${sayi2(t.agno)}).`]);
+        else e.push([t.fark > 0 ? 'olumlu' : 'olumsuz', `Tekrar (${t.donemSira}. yarıyıldan): ${gecis}. Bu dersin AGNO'na etkisi: ${t.fark > 0 ? '+' : '−'}${Math.abs(t.fark).toFixed(2)} puan.`]);
     }
     if (d.dcKosulu === 'gecti') e.push(['olumlu', 'DC: dönem ANO en az 2.00 olduğu için geçti.']);
     if (d.dcKosulu === 'kaldi') e.push(['olumsuz', 'DC: dönem ANO 2.00 altında olduğu için kaldı.']);
@@ -207,6 +211,10 @@ function donemSonucHtml(s) {
         <div class="tr-sonuc-kutu"><span>Dönem ANO</span><strong class="${ortalamaSinifi(s.ano)}">${sayi2(s.ano)}</strong><small>${s.anoKredi ? krediYaz(s.anoKredi) + ' kredi' : 'ortalamaya giren ders yok'}</small></div>
         <div class="tr-sonuc-kutu tr-sonuc-agno"><span>${s.sira}. yarıyıl sonu AGNO</span><strong class="${ortalamaSinifi(s.agno)}">${sayi2(s.agno)}</strong><small>${s.agnoKredi ? krediYaz(s.agnoKredi) + ' kredi' : '—'}</small></div>
     </div>`;
+    const te = s.tekrarEtkisi;
+    if (te && te.adet > 1 && te.fark != null) html += te.fark === 0
+        ? `<p class="tr-rozet tr-rozet-tekrar">Bu yarıyıldaki ${te.adet} ders tekrarı birlikte AGNO'nu değiştirmedi.</p>`
+        : `<p class="tr-rozet tr-rozet-tekrar">Bu yarıyıldaki ${te.adet} ders tekrarı birlikte AGNO'nu ${Math.abs(te.fark).toFixed(2)} puan ${te.fark > 0 ? 'yükseltti' : 'düşürdü'}: tekrar etmeseydin ${sayi2(te.agnoTekrarsiz)} olacaktı, şimdi ${sayi2(te.agno)}.</p>`;
     if (s.onur) html += `<p class="tr-rozet tr-rozet-onur">${s.onur === 'yuksek_onur' ? 'Yüksek onur' : 'Onur'} aralığında (dönem ANO ${s.onur === 'yuksek_onur' ? '3.51–4.00' : '3.00–3.50'}). Ayrıca normal ders yükünü tamamlamış ve disiplin cezası almamış olmak gerekir.</p>`;
     if (s.ustYariyilEngeli) html += `<p class="tr-rozet tr-rozet-uyari">4. yarıyıl sonunda AGNO 1.80'in altında: lisans öğrencileri ortalamayı 1.80'e çıkarana kadar üst yarıyıldan ders alamaz, başarısız derslerini tekrar eder (Yönetmelik m.29/2).</p>`;
     return html;
