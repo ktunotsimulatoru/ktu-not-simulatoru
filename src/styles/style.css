@@ -2187,6 +2187,8 @@ main { margin-top: 1.5rem; }
 .tr-plan-aciklama { margin: 0 0 12px; color: var(--small-text); font-size: .86em; line-height: 1.6; }
 .tr-plan-grid { display: grid; gap: 12px; margin-bottom: 12px; }
 .tr-plan-grid .form-group { min-width: 0; margin: 0; }
+.tr-alan-bilgi { margin: 0 0 8px; color: var(--small-text); font-size: .82em; line-height: 1.55; }
+.tr-plan-kaynak { padding: 9px 12px; border-left: 3px solid var(--input-focus-border); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--result-bg); }
 .tr-plan-grid select { width: 100%; }
 .tr-plan .gano-hesapla-btn:disabled { opacity: .5; cursor: not-allowed; }
 .tr-plan-bilgi { margin: 12px 0 0; font-size: .88em; }
