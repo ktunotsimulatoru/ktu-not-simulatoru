@@ -115,7 +115,7 @@ begin
     -- 3) ANO dağılımı, yüzdelikler ve başarısız ders sayısına göre kırılım
     begin
         with a as (
-            select ano::numeric as ano, basarisiz_sayi, ders_sayisi, toplam_kredi
+            select ano::numeric as ano, basarisiz_sayi, ders_sayisi, toplam_kredi, dc_sayi
             from public.hesaplama_loglari
             where sekme = 'ano' and ano is not null and ano between 0 and 4
               and (p_baslangic is null or olusturulma_tarihi >= p_baslangic)
@@ -133,6 +133,9 @@ begin
             'alt_2', (select count(*) from a where ano < 2),
             'ust_3', (select count(*) from a where ano >= 3),
             'ust_3_5', (select count(*) from a where ano >= 3.5),
+            -- DC yalnızca yarıyıl ortalaması 2,00 ve üzerindeyse başarılı sayılır (Usul ve Esaslar m.13)
+            'dc_var', (select count(*) from a where dc_sayi > 0),
+            'dc_var_alt_2', (select count(*) from a where dc_sayi > 0 and ano < 2),
             'ort_ders', (select round(avg(ders_sayisi)::numeric, 1) from a),
             'ort_kredi', (select round(avg(toplam_kredi)::numeric, 1) from a),
             -- b: 0,25'lik bant numarası (0 → 0,00–0,25 … 15 → 3,75–4,00)

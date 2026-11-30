@@ -393,29 +393,44 @@
                 </div>
             </div>
             <p class="derin-not" style="margin:0 0 16px;">Bu sayfa kullanıcıların <strong>girdiği</strong> notlardan üretilir; gerçek notlar ile "şunu alırsam ne olur" denemeleri birbirinden ayrılamaz. Küçük örneklemlerde (düşük n) sonuçlara temkinli yaklaşın.</p>
+            <details class="derin-rehber derin-yonetmelik">
+                <summary>📜 Yorumları etkileyen yönetmelik kuralları (2026-2027'den itibaren geçerli Usul ve Esaslar)</summary>
+                <ul>
+                    <li><strong>Final ve bütünleme barajı (m.8):</strong> Yarıyıl içi notu ne olursa olsun finalden ya da bütünlemeden en az <strong>45</strong> alınmadan dersten geçilemez. Sağlık Bilimleri Fakültesi'nde sınır 50, Eczacılık Fakültesi'nde 60'tır. Bu kural eski yönetmelikte de vardı.</li>
+                    <li><strong>Ham başarı notu 30'un altındaysa (m.9):</strong> Sınıf ne kadar kötü olursa olsun doğrudan FF verilir. 15 ve altındakiler çana hiç katılmaz.</li>
+                    <li><strong>Mutlak tablo yumuşadı (Tablo-3):</strong> AA 90 → <strong>86</strong>, BA 80 → <strong>78</strong>, BB 75 → <strong>70</strong>, CB 70 → <strong>60</strong>, CC 60 → <strong>50</strong>, DC 50 → <strong>45</strong>, DD 40 → <strong>38</strong>. Harf, ham notun bu tablodaki karşılığından düşük olamaz; yani ham notu 50 olan artık en kötü CC alır (eskiden DC alırdı).</li>
+                    <li><strong>Küçük sınıflar (m.9):</strong> 1–29 kişilik sınıfların tamamı yüzdelik dilim tablosuyla (Tablo-2) değerlendirilir. Eskiden 10 kişi ve altı doğrudan mutlak tabloyla değerlendiriliyordu.</li>
+                    <li><strong>Sınıf ortalaması 80 ve üzerindeyse:</strong> Çan uygulanmaz, mutlak tablo kullanılır.</li>
+                    <li><strong>DC şartlı geçer (m.13):</strong> DC alınan ders ancak o yarıyılın ortalaması 2,00 ve üzerindeyse başarılı sayılır. FF, FD ve DD her durumda başarısızdır.</li>
+                    <li><strong>Bütünleme (m.10):</strong> Bütünleme notu yeniden çana sokulmaz; finalde oluşan harf aralıklarına göre değerlendirilir.</li>
+                </ul>
+                <p>Eski döneme ait kayıtlar o günkü tabloyla hesaplandı. Harf dağılımı ve ANO gibi sonuçları dönemler arasında kıyaslarken tarih aralığını daraltın; vize, final, sınıf ortalaması ve standart sapma gibi <em>girilen</em> değerler yönetmelikten etkilenmez.</p>
+            </details>
             <div id="derin-uyari"></div>
             <div class="stat-karti-grid" id="derin-kartlar">
                 <div class="stat-karti"><div class="stat-karti-baslik">Yükleniyor...</div></div>
             </div>
             <div class="grafik-grid">
-                <div class="grafik-wrapper"><div class="grafik-baslik">📈 Vize Dilimine Göre Ortalama Final</div><canvas id="derinVizeDilimChart" height="200"></canvas><p class="derin-not" id="derin-vize-dilim-not"></p></div>
-                <div class="grafik-wrapper"><div class="grafik-baslik">↕️ Final − Vize Farkı Dağılımı</div><canvas id="derinFarkChart" height="200"></canvas><p class="derin-not">Kırmızı: final vizeden düşük. Yeşil: final vizeye eşit ya da yüksek.</p></div>
-                <div class="grafik-wrapper derin-genis"><div class="grafik-baslik">🟦 Vize × Final Isı Haritası</div><div class="derin-kaydir" id="derin-vf-isi"><div class="yukleniyor">Yükleniyor...</div></div><p class="derin-not">Yatay eksen vize, dikey eksen final dilimi. Köşegenin üstü finalde yükselenler, altı düşenlerdir.</p></div>
-                <div class="grafik-wrapper derin-genis"><div class="grafik-baslik">🎯 Girilen Final Notları (0–100)</div><canvas id="derinFinalHistChart" height="110"></canvas><p class="derin-not" id="derin-final-hist-not"></p></div>
+                <div class="grafik-wrapper"><div class="grafik-baslik">📈 Vize Dilimine Göre Ortalama Final</div><canvas id="derinVizeDilimChart" height="200"></canvas><p class="derin-not" id="derin-vize-dilim-not"></p><div id="derin-rehber-vf"></div></div>
+                <div class="grafik-wrapper"><div class="grafik-baslik">↕️ Final − Vize Farkı Dağılımı</div><canvas id="derinFarkChart" height="200"></canvas><p class="derin-not">Kırmızı: final vizeden düşük. Yeşil: final vizeye eşit ya da yüksek.</p><div id="derin-rehber-fark"></div></div>
+                <div class="grafik-wrapper derin-genis"><div class="grafik-baslik">🟦 Vize × Final Isı Haritası</div><div class="derin-kaydir" id="derin-vf-isi"><div class="yukleniyor">Yükleniyor...</div></div><p class="derin-not">Yatay eksen vize, dikey eksen final dilimi. Köşegenin üstü finalde yükselenler, altı düşenlerdir.</p><div id="derin-rehber-isi"></div></div>
+                <div class="grafik-wrapper derin-genis"><div class="grafik-baslik">🎯 Girilen Final Notları (0–100)</div><canvas id="derinFinalHistChart" height="110"></canvas><p class="derin-not" id="derin-final-hist-not"></p><div id="derin-rehber-final"></div></div>
                 <div class="grafik-wrapper derin-genis"><div class="grafik-baslik">📝 Girilen Vize Notları (0–100)</div><canvas id="derinVizeHistChart" height="110"></canvas><p class="derin-not" id="derin-vize-hist-not"></p></div>
-                <div class="grafik-wrapper"><div class="grafik-baslik">🎓 ANO Dağılımı</div><canvas id="derinAnoChart" height="200"></canvas><p class="derin-not">Kırmızı: 2,00 altı. Turuncu: 2,00–3,00. Mavi: 3,00–3,50. Yeşil: 3,50 ve üzeri.</p></div>
-                <div class="grafik-wrapper"><div class="grafik-baslik">❌ Başarısız Ders Sayısına Göre ANO</div><canvas id="derinBasarisizChart" height="200"></canvas></div>
-                <div class="grafik-wrapper"><div class="grafik-baslik">🔔 Standart Sapma Dağılımı</div><canvas id="derinStdChart" height="200"></canvas></div>
-                <div class="grafik-wrapper"><div class="grafik-baslik">🔔 Sınıf Ortalamasına Göre Std. Sapma</div><canvas id="derinOrtStdChart" height="200"></canvas><p class="derin-not" id="derin-can-not"></p></div>
-                <div class="grafik-wrapper derin-genis"><div class="grafik-baslik">🗓️ Gün × Saat Yoğunluk Haritası</div><div class="derin-kaydir" id="derin-zaman-isi"><div class="yukleniyor">Yükleniyor...</div></div><p class="derin-not">Türkiye saatiyle. Koyu hücre daha çok hesaplama demektir; tam sayı için hücrenin üzerine gelin.</p></div>
+                <div class="grafik-wrapper"><div class="grafik-baslik">🎓 ANO Dağılımı</div><canvas id="derinAnoChart" height="200"></canvas><p class="derin-not">Kırmızı: 2,00 altı. Turuncu: 2,00–3,00. Mavi: 3,00–3,50. Yeşil: 3,50 ve üzeri.</p><div id="derin-rehber-ano"></div></div>
+                <div class="grafik-wrapper"><div class="grafik-baslik">❌ Başarısız Ders Sayısına Göre ANO</div><canvas id="derinBasarisizChart" height="200"></canvas><div id="derin-rehber-basarisiz"></div></div>
+                <div class="grafik-wrapper"><div class="grafik-baslik">🔔 Standart Sapma Dağılımı</div><canvas id="derinStdChart" height="200"></canvas><div id="derin-rehber-std"></div></div>
+                <div class="grafik-wrapper"><div class="grafik-baslik">🔔 Sınıf Ortalamasına Göre Std. Sapma</div><canvas id="derinOrtStdChart" height="200"></canvas><p class="derin-not" id="derin-can-not"></p><div id="derin-rehber-can"></div></div>
+                <div class="grafik-wrapper derin-genis"><div class="grafik-baslik">🗓️ Gün × Saat Yoğunluk Haritası</div><div class="derin-kaydir" id="derin-zaman-isi"><div class="yukleniyor">Yükleniyor...</div></div><p class="derin-not">Türkiye saatiyle. Koyu hücre daha çok hesaplama demektir; tam sayı için hücrenin üzerine gelin.</p><div id="derin-rehber-zaman"></div></div>
             </div>
             <div class="admin-tablo-wrapper">
                 <div class="admin-tablo-baslik"><span>📱 Mobil ve Masaüstü Karşılaştırması</span></div>
                 <div id="derin-kitle"><div class="yukleniyor">Yükleniyor...</div></div>
+                <div class="derin-rehber-kutu" id="derin-rehber-kitle"></div>
             </div>
             <div class="admin-tablo-wrapper">
                 <div class="admin-tablo-baslik"><span>🤝 Aynı ANO Hesaplamasında Birlikte Girilen Dersler (İlk 15)</span></div>
                 <div id="derin-ders-ciftleri"><div class="yukleniyor">Yükleniyor...</div></div>
+                <div class="derin-rehber-kutu" id="derin-rehber-dersler"></div>
             </div>
             <div class="bolum-grid">
                 <div class="admin-tablo-wrapper">

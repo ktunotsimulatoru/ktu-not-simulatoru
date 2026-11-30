@@ -2137,7 +2137,7 @@ async function derinAnalizYukle() {
         derinGrafikTemizle();
         kartlar.innerHTML = '';
         ['derin-vf-isi', 'derin-zaman-isi', 'derin-kitle', 'derin-ders-ciftleri', 'derin-dusuk-ano', 'derin-yuksek-ano',
-         'derin-vize-dilim-not', 'derin-final-hist-not', 'derin-vize-hist-not', 'derin-can-not'].forEach(id => derinNotYaz(id, ''));
+         'derin-vize-dilim-not', 'derin-final-hist-not', 'derin-vize-hist-not', 'derin-can-not'].concat(DERIN_REHBER_IDLERI).forEach(id => derinNotYaz(id, ''));
         uyari.innerHTML = `<div class="bos-mesaj">${eksik ? 'Derin Analiz için 016 migrationını Supabase SQL Editor’de çalıştırın.' : zamanAsimi ? 'Sorgu zaman aşımına uğradı; daha kısa bir tarih aralığı seçin.' : 'Derin analiz şu anda alınamadı.'}</div>`;
         return;
     }
@@ -2185,7 +2185,7 @@ async function derinAnalizYukle() {
             <div class="stat-karti-alt">Medyan sınıf ort. ${derinOndalik(can.medyan_ortalama, 1)} · n = ${derinSayi(can.n)}</div></div>
         <div class="stat-karti"><div class="stat-karti-baslik">🕐 En Yoğun Zaman</div>
             <div class="stat-karti-deger" style="font-size:1.05em">${zirve ? `${DERIN_GUN_ADLARI[zirve.g]} ${String(zirve.s).padStart(2, '0')}:00` : '—'}</div>
-            <div class="stat-karti-alt">${zirve ? `${derinSayi(zirve.n)} hesaplama · tümünün %${derinYuzde(zirve.n, isiToplam, 1)}'i` : 'Kayıt yok'}</div></div>`;
+            <div class="stat-karti-alt">${zirve ? `${derinSayi(zirve.n)} hesaplama · payı %${derinYuzde(zirve.n, isiToplam, 1)}` : 'Kayıt yok'}</div></div>`;
 
     derinGrafikTemizle();
 
@@ -2212,12 +2212,12 @@ async function derinAnalizYukle() {
     const notlar = Array.from({ length: 101 }, (_, i) => i);
     const notRenk = notlar.map(n => n % 10 === 0 ? '#f5a524' : n % 5 === 0 ? '#7828c8' : 'rgba(0,111,238,0.55)');
     const finalDagilim = nh.final_dagilim || {}, vizeDagilim = nh.vize_dagilim || {};
-    derinBarCiz('derinFinalHistChart', notlar, notlar.map(n => Number(finalDagilim[n] || 0)), notRenk,
+    derinBarCiz('derinFinalHistChart', notlar, notlar.map(n => Number(finalDagilim[n] || 0)), notRenk.map((renk, n) => n === 45 ? '#f31260' : renk),
         i => ` Final ${i.label}: ${derinSayi(i.raw)} giriş (%${derinYuzde(i.raw, nh.n, 2)})`, { kose: 1, xEtiketSiniri: 21, xBaslik: 'Girilen final notu' });
     derinBarCiz('derinVizeHistChart', notlar, notlar.map(n => Number(vizeDagilim[n] || 0)), notRenk,
         i => ` Vize ${i.label}: ${derinSayi(i.raw)} giriş (%${derinYuzde(i.raw, nh.vize_n, 2)})`, { kose: 1, xEtiketSiniri: 21, xBaslik: 'Girilen vize notu' });
     const enCokFinal = Object.entries(finalDagilim).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, s]) => `${n} (${derinSayi(s)})`).join(', ');
-    derinNotYaz('derin-final-hist-not', `<span class="derin-renk" style="background:#f5a524"></span>10'un katı <span class="derin-renk" style="background:#7828c8"></span>5'in katı. ${enCokFinal ? `En çok girilen finaller: <strong>${escHtml(enCokFinal)}</strong>. ` : ''}Yuvarlak sayılardaki sivri tepeler "şunu alırsam" denemelerinin izidir.`);
+    derinNotYaz('derin-final-hist-not', `<span class="derin-renk" style="background:#f31260"></span>45 (final barajı) <span class="derin-renk" style="background:#f5a524"></span>10'un katı <span class="derin-renk" style="background:#7828c8"></span>5'in katı. ${enCokFinal ? `En çok girilen finaller: <strong>${escHtml(enCokFinal)}</strong>. ` : ''}Yuvarlak sayılardaki sivri tepeler "şunu alırsam" denemelerinin izidir.`);
     derinNotYaz('derin-vize-hist-not', `Vizede 5'in katı oranı: <strong>%${derinYuzde(nh.vize_bes_kat, nh.vize_n, 1)}</strong>. Vize çoğunlukla bilinen gerçek not olduğundan bu oranın finaldekinden düşük çıkması beklenir.`);
 
     // ── 5. ANO dağılımı ──
@@ -2300,6 +2300,216 @@ async function derinAnalizYukle() {
         : '<div class="bos-mesaj">En az 3 hesaplamada görülen ders yok.</div>';
     document.getElementById('derin-dusuk-ano').innerHTML = dersTablosu(Array.isArray(dersler.dusuk_ano_dersleri) ? dersler.dusuk_ano_dersleri : []);
     document.getElementById('derin-yuksek-ano').innerHTML = dersTablosu(Array.isArray(dersler.yuksek_ano_dersleri) ? dersler.yuksek_ano_dersleri : []);
+
+    derinRehberleriYaz({ vf, nh, ano, can, kitle, zirve, isiToplam, basarisiz });
+}
+
+// ── DERİN ANALİZ: SADE DİLLİ YORUM REHBERLERİ ──
+// Her grafiğin altında üç şey gösterilir: (1) bu sayı nedir, (2) şu anki değer ne söylüyor,
+// (3) değer başka bir aralıkta olsaydı ne söylerdi. Eşikler mümkün olan her yerde KTÜ
+// "Başarı Notunun Değerlendirilmesine Dair Usul ve Esaslar"dan (Senato 24.03.2026, 363-8;
+// 2026-2027'den itibaren geçerli) alınır: final/bütünleme barajı (m.8), Tablo-1 T-skoru
+// aralıkları (m.9), DC'nin 2,00 şartı (m.13) ve Tablo-3 mutlak aralıkları.
+const DERIN_REHBER_IDLERI = ['derin-rehber-vf', 'derin-rehber-fark', 'derin-rehber-isi', 'derin-rehber-final', 'derin-rehber-ano',
+    'derin-rehber-basarisiz', 'derin-rehber-std', 'derin-rehber-can', 'derin-rehber-zaman', 'derin-rehber-kitle', 'derin-rehber-dersler'];
+// Tablo-1: [sınıf ortalamasının üst sınırı, sınıf düzeyi, CC için en düşük T, AA için en düşük T]
+const DERIN_SINIF_DUZEYLERI = [[42.5, 'Kötü', 51, 71], [47.5, 'Zayıf', 49, 69], [52.5, 'Orta', 47, 67], [57.5, 'Ortanın Üstü', 45, 65],
+    [62.5, 'İyi', 43, 63], [70, 'Çok İyi', 41, 61], [79.999, 'Mükemmel', 39, 59]];
+
+function derinAralikta(v, alt, ust) { return v != null && !isNaN(Number(v)) && Number(v) >= alt && Number(v) < ust; }
+// araliklar: [[aralık etiketi, anlamı, şu anki değer bu aralıkta mı], ...]
+function derinRehber(id, { nedir, simdi, baslik, araliklar, ek }) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const satirlar = (araliklar || []).map(([etiket, anlam, aktif]) =>
+        `<tr${aktif ? ' class="aktif"' : ''}><td>${etiket}${aktif ? ' <span class="derin-burada">◀ şu an burada</span>' : ''}</td><td>${anlam}</td></tr>`).join('');
+    el.innerHTML = `<details class="derin-rehber" open><summary>💡 Bu ne anlama geliyor?</summary>
+        <p>${nedir}</p>
+        ${simdi ? `<p class="derin-simdi"><strong>Şu anki veride:</strong> ${simdi}</p>` : ''}
+        ${satirlar ? `<table class="derin-aralik"><thead><tr><th>${baslik || 'Değer şu aralıkta olsaydı'}</th><th>Şunu söylerdi</th></tr></thead><tbody>${satirlar}</tbody></table>` : ''}
+        ${ek ? `<p>${ek}</p>` : ''}</details>`;
+}
+
+function derinRehberleriYaz({ vf, nh, ano, can, kitle, zirve, isiToplam, basarisiz }) {
+    const sayiMi = v => v != null && !isNaN(Number(v));
+    const az = n => Number(n || 0) < 100 ? ' <em>Örneklem 100\'ün altında; bu sonuç tek başına güvenilir değil.</em>' : '';
+
+    // ── Vize–final korelasyonu ──
+    const r = sayiMi(vf.korelasyon) ? Number(vf.korelasyon) : null;
+    derinRehber('derin-rehber-vf', {
+        nedir: 'Korelasyon, "vizesi yüksek olanın finali de yüksek mi?" sorusunu −1 ile +1 arasında tek sayıyla özetler. +1\'e yaklaştıkça ikisi birlikte artar, 0 civarında birbirinden bağımsızdır, eksi değerde biri artarken diğeri azalır. Grafikteki mavi sütunlar her vize dilimindekilerin ortalama finalini, kesikli çizgi ise "final vizeyle aynı olsaydı" durumunu gösterir.',
+        simdi: r == null ? null : `korelasyon <strong>${derinOndalik(r, 2)}</strong>. ${sayiMi(vf.egim) ? `Vizesi 10 puan yüksek olanın finali ortalama <strong>${derinOndalik(Number(vf.egim) * 10, 1)} puan</strong> yüksek.` : ''}${az(vf.n)}`,
+        baslik: 'Korelasyon şu aralıkta olsaydı',
+        araliklar: [
+            ['0,80 – 1,00', 'Çok güçlü: finali vizeden neredeyse tahmin edebilirsin. Girilenlerin çoğu gerçek ve tutarlı notlardır.', derinAralikta(r, 0.8, 1.01)],
+            ['0,60 – 0,80', 'Güçlü: vize finalin iyi bir habercisi, sürpriz az.', derinAralikta(r, 0.6, 0.8)],
+            ['0,40 – 0,60', 'Orta: vize finali kabaca haber veriyor ama tek başına yetmiyor; düşük vizeli de yüksek final giriyor.', derinAralikta(r, 0.4, 0.6)],
+            ['0,20 – 0,40', 'Zayıf: vizeye bakarak finali tahmin etmek zor. Girişlerin önemli kısmı "şunu alırsam" denemesi olabilir.', derinAralikta(r, 0.2, 0.4)],
+            ['−0,20 – 0,20', 'İlişki yok: finaller vizeden bağımsız yazılıyor; neredeyse tamamı deneme.', derinAralikta(r, -0.2, 0.2)],
+            ['−0,20\'nin altı', 'Ters ilişki: vizesi düşük olanlar finale yüksek not yazıyor. "Kaç alırsam kurtarırım" aramasının izidir.', derinAralikta(r, -1.01, -0.2)]
+        ],
+        ek: 'Sütunlar kesikli çizginin <strong>üstündeyse</strong> o vize dilimindekiler finale vizelerinden yüksek, <strong>altındaysa</strong> düşük not giriyor. Düşük vizelilerin çizginin üstünde, yüksek vizelilerin altında kalması normaldir (uçlar ortalamaya yaklaşır).'
+    });
+
+    // ── Final − vize farkı ──
+    const fark = sayiMi(vf.ort_fark) ? Number(vf.ort_fark) : null;
+    derinRehber('derin-rehber-fark', {
+        nedir: 'Her hesaplamada final notundan vize notu çıkarılır. Artı değer finalin vizeden yüksek, eksi değer düşük girildiğini gösterir. Sütunlar bu farkın kaç hesaplamada görüldüğünü sayar.',
+        simdi: fark == null ? null : `ortalama fark <strong>${fark > 0 ? '+' : fark < 0 ? '−' : ''}${derinOndalik(Math.abs(fark), 1)} puan</strong>; final vizeden yüksek olan hesaplamalar %${derinYuzde(vf.final_yuksek, vf.n, 0)}, düşük olanlar %${derinYuzde(vf.final_dusuk, vf.n, 0)}.${az(vf.n)}`,
+        baslik: 'Ortalama fark şu aralıkta olsaydı',
+        araliklar: [
+            ['+10 ve üzeri', 'Belirgin iyimserlik: insanlar finale vizelerinden çok daha yüksek not yazıyor. Çoğu "en iyi ihtimalle ne olur" denemesidir.', derinAralikta(fark, 10, 101)],
+            ['+3 ile +10', 'Hafif iyimser: finaller vizeden biraz yüksek giriliyor; hedef belirleme ağırlıklı kullanım.', derinAralikta(fark, 3, 10)],
+            ['−3 ile +3', 'Dengeli: finaller vizelerle aynı seviyede. Girişler büyük olasılıkla gerçek notlara yakın.', derinAralikta(fark, -3, 3)],
+            ['−3\'ün altı', 'Kötümser: finaller vizeden düşük. Ya finaller gerçekten zor geçiyor ya da "en kötü ihtimal" deneniyor.', derinAralikta(fark, -101, -3)]
+        ]
+    });
+
+    // ── Baraj (ısı haritası) ──
+    const fd = nh.final_dagilim || {};
+    const finalN = Number(nh.n || 0);
+    let baraj45Alti = 0, baraj50Alti = 0;
+    Object.entries(fd).forEach(([not, adet]) => { if (Number(not) < 45) baraj45Alti += Number(adet); if (Number(not) < 50) baraj50Alti += Number(adet); });
+    const barajOran = finalN ? (baraj45Alti / finalN) * 100 : null;
+    derinRehber('derin-rehber-isi', {
+        nedir: 'Her kutu bir "vize dilimi + final dilimi" eşleşmesidir; kutu ne kadar koyuysa o eşleşme o kadar çok girilmiştir. Sol alttan sağ üste giden köşegen "vize = final" çizgisidir. <strong>Yönetmelik (m.8):</strong> vize ne olursa olsun finalden (bütünlemede de) en az 45 alınmadan dersten geçilemez; Sağlık Bilimleri\'nde bu sınır 50, Eczacılık\'ta 60\'tır. Yani 0–9\'dan 30–39\'a kadar olan alt dört satır ve 40–49 satırının bir kısmı, sütun ne olursa olsun "kaldı" bölgesidir.',
+        simdi: barajOran == null ? null : `finali 45'in altında girilen hesaplamalar: <strong>%${derinOndalik(barajOran, 1)}</strong>. Bunlarda vize kaç olursa olsun sonuç başarısız. Finali 50'nin altında olanlar: %${derinYuzde(baraj50Alti, finalN, 1)}.${az(finalN)}`,
+        baslik: '45 altı final oranı şu aralıkta olsaydı',
+        araliklar: [
+            ['%10\'un altı', 'Barajın altı pek denenmiyor; kullanıcılar çoğunlukla geçme senaryolarına bakıyor.', derinAralikta(barajOran, 0, 10)],
+            ['%10 – %25', 'Olağan: bir kısım kullanıcı gerçekten baraja takılmış ya da "kötü geçerse" diye bakıyor.', derinAralikta(barajOran, 10, 25)],
+            ['%25 ve üzeri', 'Her dört hesaplamadan en az biri kesin kalma durumu. Finaller zor geçiyor ya da site en çok baraj korkusu olanlarca kullanılıyor.', derinAralikta(barajOran, 25, 101)]
+        ],
+        ek: 'Sağ alt köşe (yüksek vize, 45 altı final) özellikle önemlidir: bunlar vizesi iyi olduğu hâlde yalnızca baraj yüzünden kalan senaryolardır.'
+    });
+
+    // ── Final histogramı ve yuvarlak sayılar ──
+    const besOran = finalN ? (Number(nh.bes_kat || 0) / finalN) * 100 : null;
+    const tam = not => Number(fd[not] || 0);
+    const ilkOran = Number(nh.ilk_n) ? (Number(nh.ilk_bes_kat || 0) / Number(nh.ilk_n)) * 100 : null;
+    const tekrarOran = Number(nh.tekrar_n) ? (Number(nh.tekrar_bes_kat || 0) / Number(nh.tekrar_n)) * 100 : null;
+    derinRehber('derin-rehber-final', {
+        nedir: 'Her sütun, o final notunun kaç kez girildiğini gösterir. Gerçek sınav notları 0–100 arasına düzgün yayılır: 5\'e bölünen sayılar (0, 5, 10 … 100) tüm sayıların yaklaşık %21\'idir. İnsanlar deneme yaparken ise 50, 60, 70 gibi yuvarlak sayılar yazar. Bu yüzden 5\'in katlarının payı, "girişlerin ne kadarı gerçek not, ne kadarı deneme" sorusunun kaba bir ölçüsüdür. <strong>45, 50 ve 60 ayrıca özeldir:</strong> bunlar final/bütünleme barajlarıdır (genel 45, Sağlık Bilimleri 50, Eczacılık 60); yeni mutlak tabloda 50 aynı zamanda CC\'nin, 45 de DC\'nin alt sınırıdır.',
+        simdi: besOran == null ? null : `5'in katı olan final girişleri: <strong>%${derinOndalik(besOran, 1)}</strong>. Tam 45 girilenler %${derinYuzde(tam(45), finalN, 1)}, tam 50 girilenler %${derinYuzde(tam(50), finalN, 1)}, tam 60 girilenler %${derinYuzde(tam(60), finalN, 1)}.${ilkOran != null && tekrarOran != null ? ` Oturumdaki ilk hesaplamada bu oran %${derinOndalik(ilkOran, 1)}, sonraki denemelerde %${derinOndalik(tekrarOran, 1)}.` : ''}${az(finalN)}`,
+        baslik: '5\'in katı oranı şu aralıkta olsaydı',
+        araliklar: [
+            ['%18 – %27', 'Rastgele beklenen düzey: insanlar büyük ölçüde açıklanmış gerçek notlarını giriyor.', derinAralikta(besOran, 0, 27)],
+            ['%27 – %45', 'Karışık: gerçek notlarla denemeler bir arada.', derinAralikta(besOran, 27, 45)],
+            ['%45 – %65', 'Çoğunluk deneme: site daha çok "şu kadar alırsam ne olur" diye kullanılıyor. Ortalama final gibi rakamları gerçek sınav ortalaması sanma.', derinAralikta(besOran, 45, 65)],
+            ['%65 ve üzeri', 'Neredeyse tamamı deneme: bu veriden gerçek not dağılımı çıkarılamaz, yalnızca öğrencilerin merak ettiği senaryolar okunur.', derinAralikta(besOran, 65, 101)]
+        ],
+        ek: 'İlk hesaplamadaki oran sonraki denemelerden belirgin düşükse şu okunur: insanlar önce gerçek (ya da tahmini) notunu giriyor, sonra yuvarlak sayılarla oynuyor. Tam 45\'teki sivri tepe "barajı ucu ucuna geçersem ne gelir" sorusunun karşılığıdır.'
+    });
+
+    // ── ANO ──
+    const medyan = sayiMi(ano.p50) ? Number(ano.p50) : null;
+    const alt2Oran = Number(ano.n) ? (Number(ano.alt_2 || 0) / Number(ano.n)) * 100 : null;
+    const dcMetni = Number(ano.dc_var) > 0
+        ? ` İçinde DC olan ${derinSayi(ano.dc_var)} hesaplamadan ortalaması 2,00'nin altında kalanlar: <strong>%${derinYuzde(ano.dc_var_alt_2, ano.dc_var, 1)}</strong>; bunlarda DC'ler geçer not sayılmıyor.` : '';
+    derinRehber('derin-rehber-ano', {
+        nedir: 'ANO (dönem ortalaması) 0 ile 4 arasındadır. <strong>Medyan</strong>, hesaplayanları tam ortadan ikiye böler: yarısı bunun altında, yarısı üstündedir. Ortalamadan farkı, birkaç çok düşük ya da çok yüksek değerden etkilenmemesidir. <strong>P25–P75</strong> ortadaki yarının aralığıdır; <strong>P10</strong> en düşük %10\'un, <strong>P90</strong> en yüksek %10\'un sınırıdır. Örneğin P90 = 3,50 ise her 10 kişiden yalnızca biri 3,50\'yi geçiyordur. <strong>Yönetmelik (m.13):</strong> DC alınan ders ancak o yarıyılın ortalaması 2,00 ve üzerindeyse başarılı sayılır; bu yüzden 2,00 bu grafiğin en önemli çizgisidir.',
+        simdi: medyan == null ? null : `medyan <strong>${derinOndalik(medyan, 2)}</strong>; hesaplamaların ortadaki yarısı ${derinOndalik(ano.p25, 2)} ile ${derinOndalik(ano.p75, 2)} arasında. 2,00'nin altında kalanlar: <strong>%${derinOndalik(alt2Oran, 1)}</strong>.${dcMetni}${az(ano.n)}`,
+        baslik: 'Medyan ANO şu aralıkta olsaydı',
+        araliklar: [
+            ['3,25 ve üzeri', 'Siteyi ağırlıklı olarak başarılı öğrenciler kullanıyor; yüksek ortalamasını takip edenler.', derinAralikta(medyan, 3.25, 4.01)],
+            ['2,75 – 3,25', 'İyi seviye: tipik kullanıcı DC şartından rahatça uzakta.', derinAralikta(medyan, 2.75, 3.25)],
+            ['2,25 – 2,75', 'Orta: tipik kullanıcı 2,00 sınırının üstünde ama bir iki kötü dersle sınıra inebilir.', derinAralikta(medyan, 2.25, 2.75)],
+            ['2,00 – 2,25', 'Sınırda: kullanıcıların yarısına yakını DC\'lerinin sayılıp sayılmayacağını hesaplıyor.', derinAralikta(medyan, 2.0, 2.25)],
+            ['2,00\'nin altı', 'Çoğunluk şartın altında: tipik kullanıcının DC\'leri başarısız sayılıyor. Site "kurtarma hesabı" için kullanılıyor.', derinAralikta(medyan, -0.01, 2.0)]
+        ],
+        ek: 'Bu rakamlar üniversitenin değil, <em>siteyi kullananların</em> ortalamasıdır; ortalamasını merak edip hesaplayanlar genel öğrenci kitlesinden farklı olabilir. Ayrıca 2026-2027\'den itibaren mutlak tabloda sınırlar düştü (CC 60\'tan 50\'ye, AA 90\'dan 86\'ya); yeni dönemin ortalamaları eski dönemle doğrudan kıyaslanamaz.'
+    });
+
+    // ── Başarısız ders sayısı ──
+    const b0 = basarisiz.find(x => Number(x.adet) === 0), b1 = basarisiz.find(x => Number(x.adet) === 1);
+    derinRehber('derin-rehber-basarisiz', {
+        nedir: 'Hesaplamalar, içindeki başarısız ders sayısına göre gruplanır ve her grubun ortalama ANO\'su gösterilir. Sütunların soldan sağa alçalması beklenir; asıl bilgi ne kadar hızlı alçaldığıdır.',
+        simdi: b0 && b1 ? `hiç başarısız dersi olmayanların ortalaması ${derinOndalik(b0.ort_ano, 2)}, bir başarısız dersi olanların ${derinOndalik(b1.ort_ano, 2)}. İlk başarısız ders ortalamayı yaklaşık <strong>${derinOndalik(Number(b0.ort_ano) - Number(b1.ort_ano), 2)} puan</strong> aşağı çekiyor.` : null,
+        baslik: 'İlk başarısız dersin etkisi şu aralıkta olsaydı',
+        araliklar: b0 && b1 ? [
+            ['0,60 ve üzeri', 'Sert düşüş: kalan ders yalnızca kendi kredisiyle değil, genel olarak zayıf bir dönemle birlikte geliyor.', derinAralikta(Number(b0.ort_ano) - Number(b1.ort_ano), 0.6, 5)],
+            ['0,30 – 0,60', 'Olağan: 6–8 derslik bir dönemde bir FF\'nin beklenen etkisi bu kadardır.', derinAralikta(Number(b0.ort_ano) - Number(b1.ort_ano), 0.3, 0.6)],
+            ['0,30\'un altı', 'Hafif: kalan dersler düşük kredili ya da kalanlar diğer derslerinde iyi.', derinAralikta(Number(b0.ort_ano) - Number(b1.ort_ano), -5, 0.3)]
+        ] : null,
+        ek: 'Bir başarısız dersle ortalama 2,00\'nin altına iniyorsa, o dönemdeki DC\'ler de başarısız sayılır; yani tek bir FF zincirleme olarak birkaç dersi daha düşürebilir.'
+    });
+
+    // ── Standart sapma ──
+    const ss = sayiMi(can.medyan_std) ? Number(can.medyan_std) : null;
+    derinRehber('derin-rehber-std', {
+        nedir: 'Standart sapma, sınıftaki notların ortalamadan ne kadar dağıldığını gösterir. Kabaca: sınıfın üçte ikisi "ortalama ± standart sapma" aralığındadır. Ortalama 50, sapma 10 ise çoğunluk 40–60 arasında; sapma 20 ise 30–70 arasındadır. Çan sisteminde harfi belirleyen T-skoru şudur: <strong>T = 50 + 10 × (senin notun − sınıf ortalaması) ÷ standart sapma</strong>. Yani sapma küçüldükçe ortalamadan her puanlık fark daha çok T puanı eder.',
+        simdi: ss == null ? null : `girilen standart sapmaların medyanı <strong>${derinOndalik(ss, 1)}</strong>. Bu sınıfta ortalamanın 5 puan üstünde olmak <strong>${derinOndalik(50 / ss, 1)} T puanı</strong> kazandırır; Tablo-1'de harfler 5 T puanı arayla değiştiği için bu yaklaşık ${derinOndalik(10 / ss, 1)} harf basamağı eder.${az(can.n)}`,
+        baslik: 'Standart sapma şu aralıkta olsaydı',
+        araliklar: [
+            ['8\'in altı', 'Sınıf birbirine çok yakın, çan sert: 4 puanlık fark bir harf basamağı eder. Küçük bir hata büyük harf kaybına dönüşür.', derinAralikta(ss, 0, 8)],
+            ['8 – 14', 'Sıkı sınıf: yaklaşık 4–7 puanlık fark bir harf basamağı.', derinAralikta(ss, 8, 14)],
+            ['14 – 20', 'Tipik sınıf: yaklaşık 7–10 puanlık fark bir harf basamağı.', derinAralikta(ss, 14, 20)],
+            ['20 ve üzeri', 'Çok dağınık sınıf (genelde çok iyi ve çok kötü iki küme): harf atlamak için 10 puandan fazlası gerekir; ortalamanın biraz altında kalmak fazla ceza getirmez.', derinAralikta(ss, 20, 101)]
+        ]
+    });
+
+    // ── Çan: Tablo-1 ile somut okuma ──
+    const ortM = sayiMi(can.medyan_ortalama) ? Number(can.medyan_ortalama) : null;
+    let canSimdi = null;
+    if (ortM != null && ss != null) {
+        if (ortM >= 80) canSimdi = `girilen sınıf ortalamalarının medyanı <strong>${derinOndalik(ortM, 1)}</strong>. Ortalama 80 ve üzerinde olduğunda çan uygulanmaz; harfler doğrudan mutlak tablodan (Tablo-3) verilir.`;
+        else {
+            const [, duzey, ccT, aaT] = DERIN_SINIF_DUZEYLERI.find(x => ortM <= x[0]);
+            const ccHbn = ortM + ((ccT - 50) / 10) * ss, aaHbn = ortM + ((aaT - 50) / 10) * ss;
+            canSimdi = `girilen sınıf ortalamalarının medyanı <strong>${derinOndalik(ortM, 1)}</strong>; bu, Tablo-1'de <strong>"${duzey}"</strong> sınıf düzeyidir. Bu düzeyde CC için T en az ${ccT}, AA için en az ${aaT} olmalı. Medyan standart sapmayla (${derinOndalik(ss, 1)}) bu, ham başarı notunda CC için yaklaşık <strong>${derinOndalik(ccHbn, 1)}</strong>, AA için yaklaşık <strong>${derinOndalik(aaHbn, 1)}</strong> demektir. ${ccHbn >= 50 ? 'Çanla CC sınırı 50\'nin üstünde çıktığı için bu tipik sınıfta çan CC\'ye yardım etmiyor: harf mutlak karşılığından düşük olamayacağından (m.9) ham notu 50 olan zaten CC alır.' : `Mutlak tabloda CC 50'den başladığı için çan bu tipik sınıfta ham notu ${derinOndalik(ccHbn, 1)} ile 50 arasında olanlara yarıyor.`}`;
+        }
+    }
+    derinRehber('derin-rehber-can', {
+        nedir: 'Bu grafik, sınıf ortalaması düştükçe ya da yükseldikçe notların dağınıklığının nasıl değiştiğini gösterir. Yönetmelikte sınıf ortalaması aynı zamanda sınıfın "düzeyini" belirler: ortalama düştükçe aynı harf için daha yüksek T-skoru istenir (Tablo-1). Yani kötü bir sınıfta ortalamanın üstünde olmak tek başına yetmez.',
+        simdi: canSimdi,
+        baslik: 'Sınıf ortalaması şu aralıkta olsaydı',
+        araliklar: [
+            ['80 ve üzeri', 'Üstün Başarı: çan yok, harfler mutlak tablodan (86 AA, 78 BA, 70 BB, 60 CB, 50 CC).', derinAralikta(ortM, 80, 101)],
+            ['70 – 80', 'Mükemmel: CC için T ≥ 39, AA için T ≥ 59. Ortalamanın 1 standart sapma altı bile CC alır.', derinAralikta(ortM, 70.0001, 80)],
+            ['62,5 – 70', 'Çok İyi: CC için T ≥ 41, AA için T ≥ 61.', derinAralikta(ortM, 62.5001, 70.0001)],
+            ['57,5 – 62,5', 'İyi: CC için T ≥ 43, AA için T ≥ 63.', derinAralikta(ortM, 57.5001, 62.5001)],
+            ['52,5 – 57,5', 'Ortanın Üstü: CC için T ≥ 45, AA için T ≥ 65.', derinAralikta(ortM, 52.5001, 57.5001)],
+            ['47,5 – 52,5', 'Orta: CC için T ≥ 47, AA için T ≥ 67.', derinAralikta(ortM, 47.5001, 52.5001)],
+            ['42,5 – 47,5', 'Zayıf: CC için T ≥ 49, AA için T ≥ 69. Neredeyse tam ortalamada olmak gerekir.', derinAralikta(ortM, 42.5001, 47.5001)],
+            ['42,5 ve altı', 'Kötü: CC için T ≥ 51, AA için T ≥ 71. Ortalamanın üstünde olmayan CC alamaz.', derinAralikta(ortM, -0.01, 42.5001)]
+        ],
+        ek: 'Üç kural çanın üstündedir: (1) final ya da bütünleme barajın altındaysa harf ne çıkarsa çıksın ders başarısızdır; (2) ham başarı notu 30\'un altındaysa doğrudan FF verilir; (3) harf, ham notun mutlak tablodaki karşılığından düşük olamaz. Yeni yönetmelikte 1–29 kişilik sınıfların tamamında yüzdelik dilim tablosu (Tablo-2) kullanılır; eskiden 10 kişi ve altı doğrudan mutlak tabloyla değerlendiriliyordu.'
+    });
+
+    // ── Zaman ──
+    const zirveOran = zirve && isiToplam ? (zirve.n / isiToplam) * 100 : null;
+    derinRehber('derin-rehber-zaman', {
+        nedir: 'Haftanın 7 günü ile günün 24 saati 168 kutuya bölünür. Kullanım tamamen eşit dağılsaydı her kutuya hesaplamaların %0,6\'sı düşerdi. Koyu kutular sitenin en çok kullanıldığı gün ve saatlerdir.',
+        simdi: zirve ? `en yoğun kutu <strong>${DERIN_GUN_ADLARI[zirve.g]} ${String(zirve.s).padStart(2, '0')}:00</strong>; bu tek saatin tüm hesaplamalardaki payı %${derinOndalik(zirveOran, 1)}. Bu, eşit dağılımın ${derinOndalik(zirveOran / (100 / 168), 1)} katı.` : null,
+        baslik: 'En yoğun kutunun payı şu aralıkta olsaydı',
+        araliklar: [
+            ['%1,5\'in altı', 'Yayılmış kullanım: site haftanın her anında benzer yoğunlukta, belirli bir olaya bağlı değil.', derinAralikta(zirveOran, 0, 1.5)],
+            ['%1,5 – %4', 'Belirgin saatler var: genelde akşam ve gece, ders çalışma saatleri.', derinAralikta(zirveOran, 1.5, 4)],
+            ['%4 ve üzeri', 'Tek bir ana yığılma: büyük olasılıkla notların açıklandığı ya da kalabalık bir sınavın bittiği an. Tarih aralığını daraltınca hangi gün olduğu görülür.', derinAralikta(zirveOran, 4, 101)]
+        ],
+        ek: 'Kısa bir tarih aralığında (ör. son 7 gün) tek bir olay haritayı tamamen belirler; alışkanlığı görmek için uzun aralık, olayı görmek için kısa aralık seçin.'
+    });
+
+    // ── Mobil / masaüstü ──
+    const mobil = kitle.find(k => k.mobil === true), masaustu = kitle.find(k => k.mobil === false);
+    const finalFarki = mobil && masaustu && sayiMi(mobil.ort_final) && sayiMi(masaustu.ort_final) ? Number(mobil.ort_final) - Number(masaustu.ort_final) : null;
+    derinRehber('derin-rehber-kitle', {
+        nedir: 'Aynı ölçüler telefondan ve bilgisayardan girenler için ayrı ayrı hesaplanır. Amaç iki kitlenin farklı davranıp davranmadığını görmektir. "Oturum başı tekrar", bir kişinin sayfayı kapatmadan kaç hesaplama yaptığıdır; "medyan süre" ise tipik bir hesaplamanın sayfa açıldıktan kaç saniye sonra yapıldığıdır.',
+        simdi: finalFarki == null ? null : `mobilde ortalama final masaüstüne göre <strong>${derinOndalik(Math.abs(finalFarki), 1)} puan ${finalFarki >= 0 ? 'yüksek' : 'düşük'}</strong>. Mobilin toplam hesaplamadaki payı %${derinYuzde(mobil.n, Number(mobil.n) + Number(masaustu.n), 0)}.`,
+        baslik: 'İki grup arasındaki not farkı şu aralıkta olsaydı',
+        araliklar: [
+            ['2 puandan az', 'Fark yok sayılır: iki kitle aynı davranıyor, cihaza göre ayrı yorum yapmaya gerek yok.', finalFarki != null && Math.abs(finalFarki) < 2],
+            ['2 – 5 puan', 'Küçük ama gerçek olabilecek fark. Her iki grupta da binlerce hesaplama varsa ciddiye alınır.', finalFarki != null && Math.abs(finalFarki) >= 2 && Math.abs(finalFarki) < 5],
+            ['5 puan ve üzeri', 'Belirgin fark: iki cihazda siteyi farklı amaçla kullanan farklı kitleler var (ör. telefonda hızlı "kaldım mı" kontrolü, bilgisayarda uzun planlama).', finalFarki != null && Math.abs(finalFarki) >= 5]
+        ],
+        ek: 'FF oranı mobilde daha yüksekse genelde şu okunur: notlar açıklanınca telefondan hemen bakılıyor, bilgisayarda ise daha çok senaryo ve dönem planı yapılıyor. Bir grubun hesaplama sayısı birkaç yüzün altındaysa farklara güvenmeyin.'
+    });
+
+    // ── Dersler ──
+    derinRehber('derin-rehber-dersler', {
+        nedir: 'Bu üç tablo, ANO hesaplarken kullanıcıların yazdığı ders adlarından üretilir. "Birlikte girilen dersler" aynı dönemde alınan dersleri gösterir. Alttaki iki tablo, bir dersin geçtiği hesaplamalardaki <em>dönem ortalamasını</em> verir; o dersten alınan notu değil.',
+        ek: '<strong>Dikkat:</strong> Bir dersin "düşük ANO" listesinde olması o dersin zor olduğunu kanıtlamaz; o dersi alan dönemin genel olarak ağır olduğunu ya da o dersi yazanların ortalamasının düşük olduğunu gösterir. Ders adları serbest yazıldığı için aynı ders farklı yazımlarla ("mat 1", "matematik-1") ayrı satırlara bölünebilir. Kişilerin tek tek görünmemesi için yalnızca en az 3 hesaplamada geçen dersler listelenir.'
+    });
 }
 
 // ── NOT YAKALA (OYUN) İSTATİSTİKLERİ ──

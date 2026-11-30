@@ -36,11 +36,11 @@ test('016 migrationı derin analiz RPC’sini kurar ve doğru özetler üretir',
             insert into public.hesaplama_loglari(olusturulma_tarihi,sekme,harf_notu,vize_notu,final_notu,is_mobile) values
                 ('2025-01-01T00:00:00Z','harf','FF',10,10,true);
             -- ANO: 1.50, 2.50, 3.25, 3.75
-            insert into public.hesaplama_loglari(olusturulma_tarihi,sekme,ano,ders_sayisi,toplam_kredi,basarisiz_sayi,is_mobile) values
-                ('2026-06-03T10:00:00Z','ano',1.50,6,30,4,true),
-                ('2026-06-03T10:00:00Z','ano',2.50,6,30,1,true),
-                ('2026-06-03T10:00:00Z','ano',3.25,8,32,0,false),
-                ('2026-06-03T10:00:00Z','ano',3.75,8,32,0,false);
+            insert into public.hesaplama_loglari(olusturulma_tarihi,sekme,ano,ders_sayisi,toplam_kredi,basarisiz_sayi,is_mobile,dc_sayi) values
+                ('2026-06-03T10:00:00Z','ano',1.50,6,30,4,true,1),
+                ('2026-06-03T10:00:00Z','ano',2.50,6,30,1,true,2),
+                ('2026-06-03T10:00:00Z','ano',3.25,8,32,0,false,0),
+                ('2026-06-03T10:00:00Z','ano',3.75,8,32,0,false,null);
             insert into public.ano_hesaplama_gruplari(id,olusturulma_tarihi,ano_degeri) values
                 (1,'2026-06-03T10:00:00Z',2.0),(2,'2026-06-03T10:00:00Z',3.0),(3,'2026-06-03T10:00:00Z',4.0);
             insert into public.ano_ders_loglari(grup_id,ders_adi) values
@@ -100,6 +100,9 @@ test('016 migrationı derin analiz RPC’sini kurar ve doğru özetler üretir',
             assert.equal(a.alt_2, 1);
             assert.equal(a.ust_3, 2);
             assert.equal(a.ust_3_5, 1);
+            // DC'si olan 2 hesaplamadan 1'inde ortalama 2,00 altında → o DC'ler geçmez (m.13)
+            assert.equal(a.dc_var, 2);
+            assert.equal(a.dc_var_alt_2, 1);
             assert.deepEqual(a.dagilim, { 6: 1, 10: 1, 13: 1, 15: 1 });
             assert.deepEqual(a.basarisiz.map(b => [b.adet, b.n, Number(b.ort_ano)]), [[0, 2, 3.5], [1, 1, 2.5], [3, 1, 1.5]]);
         });
@@ -183,4 +186,8 @@ test('Derin Analiz sekmesi panele bağlıdır', () => {
         .concat([...js.matchAll(/'(derin-[a-z-]+)'/g)].map(m => m[1]));
     assert.ok(idler.length >= 15);
     for (const id of new Set(idler)) assert.ok(html.includes(`id="${id}"`), `${id} HTML'de yok`);
+    // Her grafiğin sade dilli yorum rehberi ve yönetmelik özeti bulunur
+    assert.ok(js.split("derinRehber('derin-rehber-").length - 1 >= 11);
+    assert.ok(html.includes('Final ve bütünleme barajı (m.8)'));
+    assert.ok(html.includes('CC 60 → <strong>50</strong>'));
 });
