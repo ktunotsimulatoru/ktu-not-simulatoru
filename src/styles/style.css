@@ -518,8 +518,7 @@ main {
 }
 .tab-buttons::-webkit-scrollbar { display: none; }
 .tab-button {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 1 0 auto;
     background-color: inherit;
     border: none;
     outline: none;
@@ -534,8 +533,6 @@ main {
     box-sizing: border-box;
     font-family: 'Poppins', sans-serif;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     text-decoration: none;
 }
 .tab-button:hover { background-color: var(--tab-hover-bg); color: var(--tab-active-text); }
@@ -1297,6 +1294,10 @@ main { margin-top: 1.5rem; }
     .form-group input[type="number"], .form-group input[type="text"], .form-group select { padding: 0.72rem; font-size: 0.92em; }
     button[type="submit"] { font-size: 0.95em; padding: 0.78rem; }
     .degisiklik-kart { margin: 0.8rem 8px 0 8px; }
+}
+
+@media (max-width: 359px) {
+    .tab-button { padding: 10px 2px; font-size: 0.68em; }
 }
 
 @media (min-width: 601px) and (max-width: 768px) {
