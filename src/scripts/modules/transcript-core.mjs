@@ -70,7 +70,10 @@ function denemeOku(ders, donemSira, benzersiz, adAnahtarlari) {
     const not = String(ders?.not ?? '').toUpperCase().trim();
     const hamKredi = ders?.kredi;
     const kredi = hamKredi === '' || hamKredi == null ? NaN : Number(hamKredi);
-    const krediGecerli = Number.isFinite(kredi) && kredi > 0 && kredi <= 30;
+    // Kredi alanına açıkça 0 yazılan ders kredisiz derstir (bazı planlarda Atatürk İlkeleri, Türk
+    // Dili, staj): ortalamalara ağırlığı yoktur ama geçme/kalma durumu ve AKTS'si izlenir.
+    // Boş bırakılan kredi ise eksik bilgidir.
+    const krediGecerli = Number.isFinite(kredi) && kredi >= 0 && kredi <= 30;
     const ortalamayaGirer = not in AGNO_KATSAYILARI;
     const haric = AGNO_HARIC_NOTLAR.includes(not);
     const ad = String(ders?.ad ?? '').trim().slice(0, 120);
@@ -88,6 +91,7 @@ function denemeOku(ders, donemSira, benzersiz, adAnahtarlari) {
         id: ders?.id ?? null,
         ad,
         kredi: krediGecerli ? kredi : 0,
+        kredisiz: krediGecerli && kredi === 0,
         not: ortalamayaGirer || haric ? not : '',
         tur,
         katsayi: tur === 'notlu' && ortalamayaGirer ? AGNO_KATSAYILARI[not] : null,

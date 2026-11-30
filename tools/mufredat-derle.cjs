@@ -37,7 +37,9 @@ function dersCevir(ders, krediSozlugu) {
         const turetilen = ders.t + ((sayi(ders.u) ?? 0) + (sayi(ders.l) ?? 0)) / 2;
         if (turetilen > 0) { kredi = turetilen; cikti.t = 1; }
     }
-    if (kredi != null && kredi > 0 && kredi <= 30) cikti.kr = kredi; else delete cikti.t;
+    // Kaynakta kredisi açıkça 0 yazan dersler (bazı planlarda Atatürk İlkeleri, Türk Dili, staj)
+    // kredisiz derstir: 0 olarak aktarılır, ortalamaya girmez ama geçme durumu izlenir.
+    if (kredi != null && kredi >= 0 && kredi <= 30) cikti.kr = kredi; else delete cikti.t;
     const akts = sayi(ders.akts);
     if (akts != null && akts > 0) cikti.ak = akts;
     if (ders.tur === 'secmeli') cikti.s = 1;
@@ -65,7 +67,7 @@ function krediSozluguKur(planlar) {
         for (const y of plan.yariyillar ?? [])
             for (const d of y.dersler ?? []) {
                 const kod = kodTemizle(d.kod), kredi = sayi(d.kredi);
-                if (!kod || kredi == null || kredi <= 0) continue;
+                if (!kod || kredi == null) continue;
                 if (!gorulen.has(kod)) gorulen.set(kod, new Set());
                 gorulen.get(kod).add(kredi);
             }

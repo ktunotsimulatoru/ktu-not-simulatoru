@@ -174,3 +174,21 @@ test('Müfredat derleyicisi krediyi korur, katalogda T/U/L saatlerinden türetip
     assert.equal(benzerlik(bolum,baska),0);
     assert.ok(KIMLIK.test('makine-muhendisligi')); assert.ok(!KIMLIK.test('../x')); assert.ok(!KIMLIK.test('_araclar'));
 });
+
+test('Kredisi 0 olan ders ortalamaya girmez ama geçme durumu, tekrarı ve AKTS değeri izlenir',async()=>{
+    const {transkriptHesapla}=await yukle();
+    const r=transkriptHesapla({donemler:[
+        {dersler:[ders('Türk Dili I',0,'FF',{anahtar:'TDB1005',akts:2}),ders('Staj',0,'AA',{akts:3}),ders('Fizik',4,'BB',{akts:5}),ders('Boş kredi','', 'AA')]},
+        {dersler:[ders('Türk Dili I','0','CC',{anahtar:'TDB1005',akts:2})]}
+    ]});
+    assert.deepEqual(r.donemler[0].dersler.map(d=>[d.tur,d.kredisiz]),[['notlu',true],['notlu',true],['notlu',false],['eksik',false]]);
+    assert.equal(r.donemler[0].ano,3); assert.equal(r.donemler[0].anoKredi,4);
+    assert.equal(r.donemler[1].ano,null); assert.equal(r.donemler[1].agno,3);
+    assert.deepEqual(r.donemler[1].eklenebilir,[]);
+    assert.deepEqual(r.donemler[0].dersler[0].yerineGecen,{donemSira:2,not:'CC'});
+    assert.equal(r.tekrarAlinacaklar.length,0); assert.equal(r.tamamlananAkts,10); assert.equal(r.agnoKredi,4);
+    const {dersCevir,krediSozluguKur}=require('../tools/mufredat-derle.cjs');
+    assert.deepEqual(dersCevir({kod:'TDB 1005',ad:'Türk Dili – I',t:2,u:0,l:0,kredi:0,akts:2}),{a:'Türk Dili – I',k:'TDB1005',kr:0,ak:2});
+    // Bölümden bölüme 0 ya da 2 olan dersin kredisi sözlükten alınmaz
+    assert.equal(krediSozluguKur([{yariyillar:[{dersler:[{kod:'TDB1005',kredi:0}]}]},{yariyillar:[{dersler:[{kod:'TDB1005',kredi:2}]}]}]).has('TDB1005'),false);
+});

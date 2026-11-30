@@ -54,7 +54,7 @@ function durumuTemizle(ham) {
             dersler.push({
                 id: ++temiz.sonId,
                 ad: String(d.ad ?? '').slice(0, 120),
-                kredi: d.kredi !== '' && d.kredi != null && Number.isFinite(kredi) && kredi > 0 && kredi <= 30 ? String(kredi) : '',
+                kredi: d.kredi !== '' && d.kredi != null && Number.isFinite(kredi) && kredi >= 0 && kredi <= 30 ? String(kredi) : '',
                 not: NOTLAR.includes(not) ? not : '',
                 pasif: d.pasif === true,
                 anahtar: String(d.anahtar ?? '').slice(0, 40),
@@ -136,7 +136,7 @@ function dersSatiriHtml(ders) {
     return `<div class="tr-ders${ders.pasif ? ' tr-ders-pasif' : ''}" id="tr-ders-${ders.id}" data-ders="${ders.id}">
         <div class="gano-ders-icerik tr-ders-icerik">
             <input type="text" class="tr-ad" maxlength="120" aria-label="Ders adı" placeholder="Ders adı" value="${attr(ders.ad)}" data-alan="ad" data-nk-input="trAlanDegisti" data-nk-input-arg0="@this">
-            <input type="number" class="tr-kredi" min="0.5" max="30" step="0.5" inputmode="decimal" aria-label="Kredi" placeholder="Kredi" value="${attr(ders.kredi)}" data-alan="kredi" data-nk-input="trAlanDegisti" data-nk-input-arg0="@this">
+            <input type="number" class="tr-kredi" min="0" max="30" step="0.5" inputmode="decimal" aria-label="Kredi" placeholder="Kredi" value="${attr(ders.kredi)}" data-alan="kredi" data-nk-input="trAlanDegisti" data-nk-input-arg0="@this">
             <select class="tr-not" aria-label="Harf notu" data-alan="not" data-nk-change="trAlanDegisti" data-nk-change-arg0="@this">${notSecenekleri(ders.not)}</select>
             <button type="button" class="tr-pasif-btn" aria-pressed="${ders.pasif}" title="Bu dersi bu yarıyıl almadıysan işaretle" data-nk-click="trPasifDegistir" data-nk-click-arg0="#${ders.id}">${ders.pasif ? 'Almadım' : 'Aldım'}</button>
             <button type="button" class="gano-ders-sil-btn" aria-label="Dersi kaldır" data-nk-click="trDersSil" data-nk-click-arg0="#${ders.id}">✕</button>
@@ -174,7 +174,8 @@ function trCiz() {
 function dersEtiketleri(d) {
     const e = [];
     if (d.tur === 'pasif') e.push(['notr', 'Bu yarıyıl alınmadı; ortalamalara girmez.']);
-    if (d.tur === 'eksik') e.push(['uyari', 'Hesaba katılması için kredi gir.']);
+    if (d.tur === 'eksik') e.push(['uyari', 'Hesaba katılması için kredi gir (kredisiz dersse 0 yaz).']);
+    if (d.kredisiz && d.tur !== 'pasif') e.push(['notr', 'Kredisiz ders: ortalamaya girmez, geçme durumu izlenir.']);
     if (d.tekrar) e.push(['bilgi', `Tekrar: önceki not ${d.tekrar.not} (${d.tekrar.donemSira}. yarıyıl) AGNO'dan düştü.`]);
     if (d.dcKosulu === 'gecti') e.push(['olumlu', 'DC: dönem ANO en az 2.00 olduğu için geçti.']);
     if (d.dcKosulu === 'kaldi') e.push(['olumsuz', 'DC: dönem ANO 2.00 altında olduğu için kaldı.']);
@@ -478,7 +479,7 @@ async function trPlanUygula() {
         for (let sira = 1; sira <= sonYariyil; sira++) {
             const dersler = (yariyillar.find(y => y.y === sira)?.d ?? []).slice(0, AZAMI_DERS).map((d, index) => bosDers({
                 ad: String(d.a ?? '').slice(0, 120),
-                kredi: Number.isFinite(d.kr) && d.kr > 0 && d.kr <= 30 ? String(d.kr) : '',
+                kredi: Number.isFinite(d.kr) && d.kr >= 0 && d.kr <= 30 ? String(d.kr) : '',
                 // Kodlu ders koduyla, seçmeli yuvası plandaki yeriyle eşleşir: yuvaya hangi ders
                 // alınırsa alınsın (ad değişse de) tekrar aynı yuvanın denemesi sayılır.
                 anahtar: d.k ? String(d.k).slice(0, 40) : `yuva:${sira}.${index + 1}`,

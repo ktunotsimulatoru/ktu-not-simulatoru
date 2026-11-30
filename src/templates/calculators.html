@@ -401,6 +401,15 @@
             </div>
 
             <div id="agno-mod-transkript">
+                <div class="tr-ust-araclar">
+                    <div class="tr-yedek">
+                        <button type="button" class="tr-arac-btn" data-nk-click="trDisaAktar">Yedek indir</button>
+                        <label class="tr-arac-btn" for="tr-ice-aktar">Yedekten yükle</label>
+                        <input type="file" id="tr-ice-aktar" class="tr-dosya" accept="application/json,.json" data-nk-change="trIceAktar" data-nk-change-arg0="@this">
+                        <button type="button" class="tr-arac-btn tr-arac-sil" data-nk-click="trTemizle">Tümünü temizle</button>
+                    </div>
+                    <div id="tr-mesaj" role="status" aria-live="polite"></div>
+                </div>
                 <details class="gano-bilgi-kutu tr-nasil">
                     <summary class="gano-bilgi-baslik">Nasıl hesaplanıyor?</summary>
                     <ul class="gano-bilgi-liste">
@@ -430,14 +439,7 @@
                 <div class="gano-alt-butonlar"><button type="button" class="gano-hesapla-btn" data-nk-click="trDonemEkle">+ Yarıyıl ekle</button></div>
                 <div class="tr-araclar">
                     <div class="form-group tr-hedef-grup"><label for="tr-hedef">Hedef AGNO <span class="gano-opsiyonel">(opsiyonel)</span></label><input id="tr-hedef" type="number" min="0" max="4" step="0.01" placeholder="3.00" data-nk-input="trHedefDegisti" data-nk-input-arg0="@this"><small>Planlanan derslerde gereken ortalamayı hesaplar.</small></div>
-                    <div class="tr-yedek">
-                        <button type="button" class="tr-arac-btn" data-nk-click="trDisaAktar">Yedek indir</button>
-                        <label class="tr-arac-btn" for="tr-ice-aktar">Yedekten yükle</label>
-                        <input type="file" id="tr-ice-aktar" class="tr-dosya" accept="application/json,.json" data-nk-change="trIceAktar" data-nk-change-arg0="@this">
-                        <button type="button" class="tr-arac-btn tr-arac-sil" data-nk-click="trTemizle">Tümünü temizle</button>
-                    </div>
                 </div>
-                <div id="tr-mesaj" role="status" aria-live="polite"></div>
                 <p class="info-text">Girdiğin dersler ve ders adları yalnızca bu tarayıcıda saklanır. Site istatistikleri için yalnızca anonim özet (dönem ANO'su, ders sayısı, kredi) kaydedilir. Tarayıcı verilerini silersen derslerin kaybolur; "Yedek indir" ile dosya olarak saklayabilirsin.</p>
             </div>
 
@@ -480,7 +482,7 @@
                 </div>
             </section>{{/if}}
             </div>
-            <p class="info-text"><strong>Kaynak:</strong> KTÜ Ön Lisans ve Lisans Eğitim-Öğretim Yönetmeliği (Resmî Gazete 16.11.2026) Madde 25, 27, 28 ve 29; Başarı Notunun Değerlendirilmesine Dair Usul ve Esaslar, Madde 11-13 ve Tablo 3. 2026-2027 eğitim öğretim yılından itibaren geçerlidir. Resmi sonuç için öğrenci bilgi sistemindeki transkript esas alınır.</p>
+            <p class="info-text"><strong>Kaynak:</strong> KTÜ Ön Lisans ve Lisans Eğitim-Öğretim Yönetmeliği (Resmî Gazete 16.11.2026) Madde 25, 27, 28 ve 29; Başarı Notunun Değerlendirilmesine Dair Usul ve Esaslar, Madde 11-13 ve Tablo 3. 2026-2027 eğitim öğretim yılından itibaren geçerlidir.</p>
         </div>
         <div id="veriPaylasim" class="tab-content{{active:veriPaylasim}}">
             <h2>Ders Verileri</h2>
