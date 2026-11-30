@@ -28,11 +28,16 @@ create or replace function public.admin_derin_analiz(
 )
 returns jsonb language plpgsql volatile security definer
 set search_path = pg_catalog, public
+-- anon rolünün varsayılan sorgu süresi (Supabase'de 3 sn) tüm-zamanlar taraması için kısa kalır.
+-- PostgREST fonksiyondaki bu ayarı çağrıdan önce işleme uygular; yalnızca bu RPC'yi etkiler.
+set statement_timeout = '60s'
 as $$
 declare
     sonuc jsonb := '{}'::jsonb;
     hatalar jsonb := '{}'::jsonb;
     parca jsonb;
+    sureler jsonb := '{}'::jsonb;
+    t0 timestamptz := clock_timestamp();
 begin
     if not public._admin_token_gecerli_mi(p_admin_token) then raise exception 'yetkisiz'; end if;
 
@@ -69,6 +74,7 @@ begin
     exception when others then
         hatalar := hatalar || jsonb_build_object('vize_final', sqlerrm);
     end;
+    sureler := sureler || jsonb_build_object('vize_final', round(extract(epoch from clock_timestamp() - t0) * 1000)); t0 := clock_timestamp();
 
     -- 2) Not histogramları ve yuvarlak sayı yanlılığı (Harf Notu hesaplamaları)
     begin
@@ -104,6 +110,7 @@ begin
     exception when others then
         hatalar := hatalar || jsonb_build_object('not_histogram', sqlerrm);
     end;
+    sureler := sureler || jsonb_build_object('not_histogram', round(extract(epoch from clock_timestamp() - t0) * 1000)); t0 := clock_timestamp();
 
     -- 3) ANO dağılımı, yüzdelikler ve başarısız ders sayısına göre kırılım
     begin
@@ -139,6 +146,7 @@ begin
     exception when others then
         hatalar := hatalar || jsonb_build_object('ano', sqlerrm);
     end;
+    sureler := sureler || jsonb_build_object('ano', round(extract(epoch from clock_timestamp() - t0) * 1000)); t0 := clock_timestamp();
 
     -- 4) Gün × saat ısı haritası (Türkiye saati; gun: 0 = Pazar … 6 = Cumartesi)
     begin
@@ -157,6 +165,7 @@ begin
     exception when others then
         hatalar := hatalar || jsonb_build_object('isi_haritasi', sqlerrm);
     end;
+    sureler := sureler || jsonb_build_object('isi_haritasi', round(extract(epoch from clock_timestamp() - t0) * 1000)); t0 := clock_timestamp();
 
     -- 5) Çan sertliği: girilen sınıf ortalaması ve standart sapma
     begin
@@ -186,6 +195,7 @@ begin
     exception when others then
         hatalar := hatalar || jsonb_build_object('can', sqlerrm);
     end;
+    sureler := sureler || jsonb_build_object('can', round(extract(epoch from clock_timestamp() - t0) * 1000)); t0 := clock_timestamp();
 
     -- 6) Kitle karşılaştırması: mobil ve masaüstü
     begin
@@ -215,6 +225,7 @@ begin
     exception when others then
         hatalar := hatalar || jsonb_build_object('kitle', sqlerrm);
     end;
+    sureler := sureler || jsonb_build_object('kitle', round(extract(epoch from clock_timestamp() - t0) * 1000)); t0 := clock_timestamp();
 
     -- 7) Aynı ANO hesaplamasında birlikte girilen dersler ve derse göre ortalama ANO.
     --    Kişi/hesaplama satırı dönmez; en az 3 hesaplamada görülen toplu sonuçlar döner.
@@ -249,8 +260,10 @@ begin
     exception when others then
         hatalar := hatalar || jsonb_build_object('dersler', sqlerrm);
     end;
+    sureler := sureler || jsonb_build_object('dersler', round(extract(epoch from clock_timestamp() - t0) * 1000)); t0 := clock_timestamp();
 
-    return sonuc || jsonb_build_object('hatalar', hatalar);
+    -- sureler: her bölümün milisaniye cinsinden hesaplanma süresi (yavaş bölümü bulmak için)
+    return sonuc || jsonb_build_object('hatalar', hatalar, 'sureler', sureler);
 end;
 $$;
 

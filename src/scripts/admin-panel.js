@@ -2147,6 +2147,7 @@ async function derinAnalizYukle() {
     const isi = Array.isArray(d.isi_haritasi) ? d.isi_haritasi : [];
     const kitle = Array.isArray(d.kitle) ? d.kitle : [];
     const hatalar = d.hatalar || {};
+    if (d.sureler) console.info('[derin-analiz] Bölüm süreleri (ms):', d.sureler);
     const hataliBolumler = Object.keys(hatalar);
     if (hataliBolumler.length) {
         console.warn('[derin-analiz] Hesaplanamayan bölümler:', hatalar);

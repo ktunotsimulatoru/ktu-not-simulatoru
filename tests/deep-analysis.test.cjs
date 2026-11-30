@@ -154,8 +154,11 @@ test('016 migrationı derin analiz RPC’sini kurar ve doğru özetler üretir',
         });
 
         await t.test('Fonksiyon yalnızca token ile korunur; PUBLIC yetkisi yoktur', async () => {
-            const { rows } = await db.query(`select proacl::text as acl, prosecdef, provolatile from pg_proc where proname='admin_derin_analiz'`);
+            const { rows } = await db.query(`select proacl::text as acl, prosecdef, provolatile, proconfig::text as ayar from pg_proc where proname='admin_derin_analiz'`);
             assert.equal(rows.length, 1);
+            // anon'un kısa varsayılan süresi yerine fonksiyona özel süre; bölüm süreleri de raporlanır
+            assert.match(rows[0].ayar, /statement_timeout=60s/);
+            assert.deepEqual(Object.keys(r.sureler).sort(), ['ano', 'can', 'dersler', 'isi_haritasi', 'kitle', 'not_histogram', 'vize_final']);
             assert.equal(rows[0].prosecdef, true);
             assert.equal(rows[0].provolatile, 'v');
             assert.ok(!/[{,]=X/.test(rows[0].acl), 'PUBLIC execute yetkisi kalmamalı');
