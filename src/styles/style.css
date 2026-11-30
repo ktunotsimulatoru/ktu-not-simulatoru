@@ -2164,8 +2164,8 @@ main { margin-top: 1.5rem; }
    DÖNEM DÖNEM AGNO (transkript) — transcript.mjs
    ============================================================ */
 #agno-mod-transkript[hidden], #agno-mod-hizli[hidden], .tr-ekle-menu[hidden] { display: none !important; }
-.agno-mod-secici { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 1.25rem; border-radius: var(--radius-lg); background: var(--tab-bg); border: 1px solid var(--tab-border); }
-.agno-mod-secici button { width: auto; margin: 0; min-height: 38px; padding: 7px 16px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-color); box-shadow: none; font: 600 .85rem 'Poppins', sans-serif; cursor: pointer; }
+.agno-mod-secici { display: flex; gap: 4px; padding: 4px; margin-bottom: 1.25rem; border-radius: var(--radius-lg); background: var(--tab-bg); border: 1px solid var(--tab-border); }
+.agno-mod-secici button { flex: 1; width: auto; margin: 0; min-height: 38px; padding: 7px 16px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-color); box-shadow: none; font: 600 .85rem 'Poppins', sans-serif; cursor: pointer; }
 .agno-mod-secici button:hover { background: var(--result-bg); transform: none; }
 .agno-mod-secici button.active { background: var(--button-bg); color: #fff; }
 
@@ -2181,6 +2181,14 @@ main { margin-top: 1.5rem; }
 .tr-plan .gano-hesapla-btn:disabled { opacity: .5; cursor: not-allowed; }
 .tr-plan-bilgi { margin: 12px 0 0; font-size: .88em; }
 .tr-rozet-dikkat { border: 1px solid rgba(245,165,36,.4); background: rgba(245,165,36,.12); }
+.tr-bildir { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--tab-border); }
+.tr-bildir-ac { width: auto; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--content-title); font: 600 .84rem 'Poppins', sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tr-bildir-ac:hover { background: none; transform: none; opacity: .8; }
+.tr-bildir-form[hidden] { display: none !important; }
+.tr-bildir-form { margin-top: 12px; }
+.tr-bildir-form textarea { width: 100%; box-sizing: border-box; min-height: 96px; padding: 10px 12px; border: 1px solid var(--input-border); border-radius: var(--radius-md); background: var(--input-bg); color: var(--text-color); font: inherit; line-height: 1.5; resize: vertical; }
+.tr-bildir-form textarea:focus { outline: none; border-color: var(--input-focus-border); box-shadow: var(--focus-ring); }
+#tr-bildir-mesaj:not(:empty) { margin-top: 10px; }
 .tr-ozet-alani { margin-bottom: 1.5rem; }
 .tr-ozet-alani .agno-alt-baslik { margin-top: 0; }
 .tr-bos-sonuc { margin: 0; color: var(--small-text); font-size: .86em; }

@@ -374,6 +374,21 @@
                     </div>
                 </div>
             </div>
+            <div class="admin-tablo-wrapper" style="margin-top:18px;">
+                <div class="admin-tablo-baslik">
+                    <span>🧭 Ders Planı Hata Bildirimleri <span id="plan-bildirim-badge" class="nav-badge" style="display:none"></span></span>
+                    <div class="btn-grup">
+                        <select class="filtre-select" id="plan-bildirim-durum" data-nk-change="planBildirimFiltresiDegisti">
+                            <option value="acik">Açık bildirimler</option>
+                            <option value="kapatildi">Kapatılmış bildirimler</option>
+                            <option value="">Tümü</option>
+                        </select>
+                        <button class="btn btn-gri" data-nk-click="planBildirimleriYukle">↻ Yenile</button>
+                    </div>
+                </div>
+                <div class="admin-bolum-aciklama">AGNO sayfasındaki "Plan hatası bildir" formundan gelen, giriş gerektirmeyen anonim bildirimler. Planı düzeltmek için <code>mufredat-arsivi</code> içindeki ilgili <code>plan.json</code> dosyasını güncelleyip <code>node tools/mufredat-derle.cjs</code> çalıştırın.</div>
+                <div id="plan-bildirim-icerik"><div class="yukleniyor">Yükleniyor...</div></div>
+            </div>
         </div>
 
         <!-- DERİN ANALİZ -->

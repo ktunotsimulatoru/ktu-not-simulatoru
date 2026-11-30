@@ -430,6 +430,30 @@
                     </div>
                     <div class="gano-alt-butonlar"><button type="button" id="tr-plan-uygula" class="gano-hesapla-btn" data-nk-click="trPlanUygula" disabled>Dersleri doldur</button></div>
                     <div id="tr-plan-durum" role="status" aria-live="polite"></div>
+                    <div class="tr-bildir">
+                        <button type="button" class="tr-bildir-ac" id="tr-bildir-ac" aria-expanded="false" aria-controls="tr-bildir-form" data-nk-click="trBildirAc">Planda hata mı var, bölümün mü yok? Bildir</button>
+                        <div id="tr-bildir-form" class="tr-bildir-form" hidden>
+                            <p class="tr-plan-aciklama">Ders planındaki bir hatayı (yanlış kredi, eksik ders gibi) ya da listede olmayan bölüm ve planı bize yaz; düzeltelim. Bildirimde adın ya da iletişim bilgin istenmez.</p>
+                            <div class="tr-plan-grid">
+                                <div class="form-group"><label for="tr-bildir-fakulte">Fakülte</label><select id="tr-bildir-fakulte" data-nk-change="trBildirFakulteSecildi"></select></div>
+                                <div class="form-group"><label for="tr-bildir-bolum">Bölüm</label><select id="tr-bildir-bolum" data-nk-change="trBildirBolumSecildi"></select></div>
+                                <div class="form-group"><label for="tr-bildir-plan">Ders planı</label><select id="tr-bildir-plan"></select></div>
+                                <div class="form-group"><label for="tr-bildir-tur">Sorun</label><select id="tr-bildir-tur">
+                                    <option value="kredi">Dersin kredisi ya da AKTS'si yanlış</option>
+                                    <option value="ders_eksik">Planda eksik ders var</option>
+                                    <option value="ders_fazla">Planda olmaması gereken ders var</option>
+                                    <option value="ders_adi">Ders adı ya da kodu yanlış</option>
+                                    <option value="yariyil">Ders yanlış yarıyılda</option>
+                                    <option value="plan_yok">Tabi olduğum plan listede yok</option>
+                                    <option value="bolum_yok">Bölümüm listede yok</option>
+                                    <option value="diger">Diğer</option>
+                                </select></div>
+                                <div class="form-group"><label for="tr-bildir-aciklama">Açıklama</label><textarea id="tr-bildir-aciklama" maxlength="1000" rows="4" placeholder="Örn: 3. yarıyıldaki Termodinamik dersi 3 değil 4 kredi."></textarea><small>Hangi ders, hangi yarıyıl ve doğrusu ne; ne kadar net yazarsan o kadar hızlı düzeltiriz.</small></div>
+                            </div>
+                            <div class="gano-alt-butonlar"><button type="button" class="gano-hesapla-btn" id="tr-bildir-gonder" data-nk-click="trBildirGonder">Bildirimi gönder</button><button type="button" class="gano-ders-ekle-btn" data-nk-click="trBildirAc">Vazgeç</button></div>
+                        </div>
+                        <div id="tr-bildir-mesaj" role="status" aria-live="polite"></div>
+                    </div>
                 </section>
                 <section class="tr-ozet-alani" aria-labelledby="tr-ozet-baslik">
                     <h3 id="tr-ozet-baslik" class="agno-alt-baslik">Genel durum</h3>

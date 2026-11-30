@@ -95,7 +95,7 @@ function sekmeDegistir(bolum, btn) {
     else if (bolum === 'veriler') { veriFiltreFakulteDoldur(); }
     else if (bolum === 'duyurular') { duyurulariYukle(); duyuruKutulariRenderla(); }
     else if (bolum === 'anketler') { anketleriYukle(); anketSorulariRenderla(); }
-    else if (bolum === 'fakulteler') { fakulteleriYukle(); bolumleriYukle(); fakulteSelectDoldur(); }
+    else if (bolum === 'fakulteler') { fakulteleriYukle(); bolumleriYukle(); fakulteSelectDoldur(); planBildirimleriYukle(); }
     else if (bolum === 'istatistik') { istatistikleriYukle(); platformOzetiYukle(); isletimOzetiYukle(); }
     else if (bolum === 'derin') derinAnalizYukle();
     else if (bolum === 'anodersler') anoDersAnalizYukle();
@@ -1083,6 +1083,37 @@ async function bildirimKapat(id) {
     if (adminYetkisizIseGirisEkraninaDon(sonuc)) return;
     if (!sonuc?.basarili) { bildirimGoster(sonuc?.hata || 'Bildirim kapatılamadı.', 'hata'); return; }
     bildirimGoster('Bildirim incelendi olarak kapatıldı.', 'basari'); bildirimleriYukle();
+}
+
+// ── DERS PLANI HATA BİLDİRİMLERİ (AGNO sayfası, anonim) ──
+const PLAN_BILDIRIM_TUR_ETIKET = { kredi: 'Kredi / AKTS yanlış', ders_eksik: 'Eksik ders', ders_fazla: 'Fazla ders', ders_adi: 'Ders adı / kodu', yariyil: 'Yanlış yarıyıl', plan_yok: 'Plan listede yok', bolum_yok: 'Bölüm listede yok', diger: 'Diğer' };
+let planBildirimSayfa = 0;
+async function planBildirimleriYukle() {
+    const icerik = document.getElementById('plan-bildirim-icerik');
+    if (!icerik) return;
+    icerik.innerHTML = '<div class="yukleniyor">Yükleniyor...</div>';
+    const durum = document.getElementById('plan-bildirim-durum')?.value || null;
+    const { data, error } = await sb.rpc('admin_plan_bildirim_listele', { p_admin_token: adminToken(), p_durum: durum, p_limit: ADMIN_SAYFA_BOYUTU, p_offset: planBildirimSayfa * ADMIN_SAYFA_BOYUTU });
+    if (error) {
+        if (oturumSuresiDolduMuKontrolEt(error.message)) return;
+        const eksik = ['42883', 'PGRST202'].includes(error.code);
+        icerik.innerHTML = `<div class="bos-mesaj">${eksik ? 'Plan bildirimleri için 017 migrationını çalıştırın.' : escHtml(error.message)}</div>`;
+        return;
+    }
+    const satirlar = data?.satirlar || [], toplam = Number(data?.toplam || 0), acik = Number(data?.acik || 0);
+    const rozet = document.getElementById('plan-bildirim-badge');
+    if (rozet) { rozet.textContent = acik; rozet.style.display = acik ? '' : 'none'; }
+    if (!satirlar.length) { icerik.innerHTML = '<div class="bos-mesaj">Bu durumda plan bildirimi yok.</div>'; return; }
+    icerik.innerHTML = `<table><thead><tr><th>Bölüm</th><th>Plan</th><th>Sorun</th><th>Açıklama</th><th>Tarih</th><th>İşlem</th></tr></thead><tbody>${satirlar.map(r => `<tr><td>${escHtml(r.bolum || '—')}<br><small>${escHtml(r.fakulte || '—')}</small></td><td>${escHtml(r.plan_adi || '—')}${r.plan_kimligi ? `<br><small>${escHtml(r.plan_kimligi)}</small>` : ''}</td><td>${escHtml(PLAN_BILDIRIM_TUR_ETIKET[r.tur] || r.tur)}</td><td>${escHtml(r.aciklama)}</td><td>${new Date(r.olusturulma_tarihi).toLocaleDateString('tr-TR')}</td><td>${r.durum === 'acik' ? `<button class="btn btn-yesil" data-nk-click="planBildirimKapat" data-nk-click-arg0="${escHtml(r.id)}">İncelendi</button>` : 'Kapatıldı'}</td></tr>`).join('')}</tbody></table>${adminSayfalamaHtml('planBildirimSayfaDegistir', planBildirimSayfa, toplam)}`;
+}
+function planBildirimSayfaDegistir(sayfa) { planBildirimSayfa = Math.max(0, Number(sayfa) || 0); planBildirimleriYukle(); }
+function planBildirimFiltresiDegisti() { planBildirimSayfa = 0; planBildirimleriYukle(); }
+async function planBildirimKapat(id) {
+    const { data: sonuc, error } = await sb.rpc('admin_plan_bildirim_kapat', { p_admin_token: adminToken(), p_id: id, p_not: 'Yönetici tarafından incelendi.' });
+    if (error) { bildirimGoster('Hata: ' + error.message, 'hata'); return; }
+    if (adminYetkisizIseGirisEkraninaDon(sonuc)) return;
+    if (!sonuc?.basarili) { bildirimGoster(sonuc?.hata || 'Bildirim kapatılamadı.', 'hata'); return; }
+    bildirimGoster('Plan bildirimi incelendi olarak kapatıldı.', 'basari'); planBildirimleriYukle();
 }
 
 // ── KULLANICI DÜZELTME TALEPLERİ ──

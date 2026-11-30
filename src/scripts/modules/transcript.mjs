@@ -1,3 +1,4 @@
+import { getSupabase } from './api.mjs';
 import { escHtml } from './dom.mjs';
 import { hataKaydet } from './error-monitor.mjs';
 import { AGNO_KATSAYILARI, AGNO_HARIC_NOTLAR } from './gpa-core.mjs';
@@ -520,6 +521,94 @@ async function trPlanUygula() {
     }
 }
 
+// ---------- Plan hatası / eksik bölüm bildirimi ----------
+
+function bildirMesaji(metin, hata = false) {
+    const el = document.getElementById('tr-bildir-mesaj');
+    if (!el) return;
+    el.textContent = metin;
+    el.className = metin ? (hata ? 'error-message' : 'nk-basari') : '';
+}
+
+function bildirSecimi() {
+    const deger = id => document.getElementById(id)?.value ?? '';
+    const f = deger('tr-bildir-fakulte'), b = deger('tr-bildir-bolum'), p = deger('tr-bildir-plan');
+    const fakulte = f === '' || f === 'diger' ? null : planDizini?.fakulteler?.[Number(f)];
+    const bolum = b === '' || b === 'diger' ? null : fakulte?.bolumler?.[Number(b)];
+    const plan = p === '' || p === 'yok' ? null : bolum?.planlar?.[Number(p)];
+    return { f, b, p, fakulte, bolum, plan };
+}
+
+function trBildirFakulteSecildi() {
+    const { fakulte } = bildirSecimi();
+    const sec = document.getElementById('tr-bildir-bolum');
+    if (sec) sec.innerHTML = (fakulte ? '<option value="">-- Bölüm seç --</option>' + fakulte.bolumler.map((o, i) => `<option value="${i}">${escHtml(o.ad)}</option>`).join('') : '')
+        + '<option value="diger">Diğer / bölümüm listede yok</option>';
+    trBildirBolumSecildi();
+}
+
+function trBildirBolumSecildi() {
+    const { b, bolum } = bildirSecimi();
+    const sec = document.getElementById('tr-bildir-plan');
+    if (sec) sec.innerHTML = '<option value="">-- Belirli bir plan değil --</option>'
+        + (bolum ? bolum.planlar.map((o, i) => `<option value="${i}">${escHtml(o.ad)}</option>`).join('') : '')
+        + '<option value="yok">Planım listede yok</option>';
+    const tur = document.getElementById('tr-bildir-tur');
+    if (tur && b === 'diger') tur.value = 'bolum_yok';
+}
+
+function trBildirAc() {
+    const form = document.getElementById('tr-bildir-form'), buton = document.getElementById('tr-bildir-ac');
+    if (!form) return;
+    const acilacak = form.hidden;
+    form.hidden = !acilacak;
+    buton?.setAttribute('aria-expanded', String(acilacak));
+    if (!acilacak) return;
+    bildirMesaji('');
+    // Üstteki seçimden başla: kullanıcı planını zaten seçtiyse yeniden seçmesin.
+    const fakulteSec = document.getElementById('tr-bildir-fakulte');
+    fakulteSec.innerHTML = '<option value="">-- Fakülte seç --</option>' + (planDizini?.fakulteler ?? []).map((o, i) => `<option value="${i}">${escHtml(o.ad)}</option>`).join('')
+        + '<option value="diger">Diğer / fakültem listede yok</option>';
+    fakulteSec.value = document.getElementById('tr-plan-fakulte')?.value ?? '';
+    trBildirFakulteSecildi();
+    const bolumDegeri = document.getElementById('tr-plan-bolum')?.value ?? '';
+    if (bolumDegeri !== '') { document.getElementById('tr-bildir-bolum').value = bolumDegeri; trBildirBolumSecildi(); }
+    const planDegeri = document.getElementById('tr-plan-surum')?.value ?? '';
+    if (planDegeri !== '') document.getElementById('tr-bildir-plan').value = planDegeri;
+    document.getElementById('tr-bildir-aciklama')?.focus();
+}
+
+async function trBildirGonder() {
+    const { f, b, p, fakulte, bolum, plan } = bildirSecimi();
+    const aciklamaEl = document.getElementById('tr-bildir-aciklama'), buton = document.getElementById('tr-bildir-gonder');
+    const aciklama = (aciklamaEl?.value ?? '').replace(/\s+/g, ' ').trim();
+    if (f === '') { bildirMesaji('Fakülteni seç ya da "Diğer"i işaretle.', true); return; }
+    if (aciklama.length < 10) { bildirMesaji('Sorunu birkaç kelimeyle açıkla (en az 10 karakter).', true); aciklamaEl?.focus(); return; }
+    if (buton) buton.disabled = true;
+    try {
+        const { data, error } = await getSupabase().rpc('plan_hatasi_bildir', {
+            p_fakulte: fakulte?.ad ?? 'Diğer',
+            p_bolum: bolum?.ad ?? (b === 'diger' || f === 'diger' ? 'Diğer' : null),
+            p_plan_kimligi: plan && PLAN_KIMLIGI.test(plan.id) ? plan.id : null,
+            p_plan_adi: plan?.ad ?? (p === 'yok' ? 'Listede yok' : null),
+            p_tur: document.getElementById('tr-bildir-tur')?.value || 'diger',
+            p_aciklama: aciklama.slice(0, 1000)
+        });
+        if (error) throw error;
+        if (data?.hata === 'cok_fazla') { bildirMesaji('Şu an çok fazla bildirim alıyoruz. Lütfen daha sonra tekrar dene.', true); return; }
+        if (!data?.basarili) throw new Error(data?.hata || 'yanit');
+        if (aciklamaEl) aciklamaEl.value = '';
+        document.getElementById('tr-bildir-form').hidden = true;
+        document.getElementById('tr-bildir-ac')?.setAttribute('aria-expanded', 'false');
+        bildirMesaji('Teşekkürler, bildirimin bize ulaştı. İnceleyip planı düzelteceğiz.');
+    } catch (hata) {
+        bildirMesaji('Bildirim şu an gönderilemedi. Lütfen biraz sonra tekrar dene.', true);
+        hataKaydet('gano', 'plan_bildir', hata?.message || String(hata));
+    } finally {
+        if (buton) buton.disabled = false;
+    }
+}
+
 // ---------- Mod seçimi: dönem dönem / hızlı hesap ----------
 
 function agnoModSec(mod) {
@@ -545,4 +634,4 @@ function transkriptSayfasiBaslat() {
     agnoModSec(mod);
 }
 
-export { trYukseltmeEkle, trDersEkleTikla, trPlanFakulteSecildi, trPlanBolumSecildi, trPlanSurumSecildi, trPlanUygula, trAlanDegisti, trPasifDegistir, trDersEkle, trKalanEkle, trDersSil, trDonemEkle, trDonemSil, trHedefDegisti, trTemizle, trDisaAktar, trIceAktar, trSonuclariGuncelle, agnoModSec, transkriptSayfasiBaslat };
+export { trBildirAc, trBildirFakulteSecildi, trBildirBolumSecildi, trBildirGonder, trYukseltmeEkle, trDersEkleTikla, trPlanFakulteSecildi, trPlanBolumSecildi, trPlanSurumSecildi, trPlanUygula, trAlanDegisti, trPasifDegistir, trDersEkle, trKalanEkle, trDersSil, trDonemEkle, trDonemSil, trHedefDegisti, trTemizle, trDisaAktar, trIceAktar, trSonuclariGuncelle, agnoModSec, transkriptSayfasiBaslat };
