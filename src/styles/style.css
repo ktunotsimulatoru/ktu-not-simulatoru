@@ -2252,14 +2252,14 @@ main { margin-top: 1.5rem; }
 .tr-araclar { margin: 22px 0 16px; }
 .tr-ust-araclar { margin-bottom: 1.25rem; }
 .tr-hedef-grup { max-width: 260px; margin: 0; }
-.tr-yedek { display: flex; flex-wrap: wrap; gap: 8px; }
+.tr-yedek { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .tr-arac-btn { display: inline-flex; align-items: center; width: auto; min-height: 40px; margin: 0; padding: 8px 14px; border: 1px solid var(--input-border); border-radius: var(--radius-md); background: var(--main-bg); color: var(--content-title); box-shadow: none; font: 600 .8rem 'Poppins', sans-serif; cursor: pointer; }
 .tr-arac-btn:hover { border-color: var(--button-bg); background: var(--result-bg); transform: none; }
 .tr-arac-sil { color: var(--error-text); }
 .tr-arac-sil:hover { border-color: var(--error-border); background: var(--error-bg); }
 .tr-dosya { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .tr-dosya:focus-visible + .tr-arac-btn, .tr-yedek label:focus-within { box-shadow: var(--focus-ring); }
-#tr-mesaj:not(:empty) { margin-top: 10px; }
+#tr-mesaj:not(:empty) { margin-top: 10px; text-align: center; }
 
 @media (max-width: 600px) {
     .tr-donem { padding: 12px; }
