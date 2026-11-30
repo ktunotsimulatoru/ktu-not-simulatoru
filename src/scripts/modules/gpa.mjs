@@ -4,6 +4,7 @@ import { hsGirisModalAc, hsMevcutOturum } from './account.mjs';
 import { hataKaydet } from './error-monitor.mjs';
 import { AGNO_KATSAYILARI, AGNO_HARIC_NOTLAR, ganoHesaplaSaf } from './gpa-core.mjs';
 import { hesaplamaLogKaydet } from './statistics.mjs';
+import { agnoModSec } from './transcript.mjs';
 
 let agnoSatirSayaci=0;
 let agnoSeciliDonemId=null;
@@ -85,6 +86,7 @@ async function agnoKayitliDonemleriYukle(){
 }
 function agnoDonemYukle(id){
     const data=document.getElementById('agno-kayitli-donemler')?._agnoVeri?.find(d=>d.id===id);if(!data)return;
+    agnoModSec('hizli');
     agnoSeciliDonemId=data.id;document.getElementById('agno-kayit-adi').value=data.ad;document.getElementById('agno-yil').value=data.akademik_yil;document.getElementById('agno-donem').value=data.donem;
     document.getElementById('agno-mevcut').value=data.mevcut_agno??'';document.getElementById('agno-kredi').value=data.mevcut_kredi??0;document.getElementById('agno-hedef').value=data.hedef_agno??'';
     document.getElementById('agno-plan-dersler').replaceChildren();agnoSatirSayaci=0;(data.dersler||[]).forEach(agnoPlanDersEkle);if(!data.dersler?.length)agnoPlanDersEkle();agnoHesapla();agnoKayitMesaji('Dönem açıldı. Değişiklikleri kaydedebilirsin.');

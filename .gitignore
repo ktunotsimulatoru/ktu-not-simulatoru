@@ -8,3 +8,6 @@ coverage/
 *.log
 dist/
 release/
+
+# Ham müfredat arşivi (PDF kaynaklar, ~220 MB). Siteye giden derlenmiş veri public/mufredat/ altındadır.
+mufredat-arsivi/

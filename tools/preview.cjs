@@ -8,7 +8,7 @@ const port = Number(process.env.NK_PREVIEW_PORT || 4173);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Geçersiz önizleme portu');
 if (!fs.existsSync(path.join(root, 'index.html'))) throw new Error('Önce npm run build çalıştırın.');
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-    '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.pdf': 'application/pdf' };
+    '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.pdf': 'application/pdf' };
 const stub = `(() => {
  const empty = { data: [], error: null, count: 0 };
  const query = new Proxy({}, { get: (_, key) => key === 'then' ? (resolve => Promise.resolve(empty).then(resolve)) : () => query });
@@ -44,7 +44,7 @@ http.createServer((req, res) => {
         res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
         res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
         res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-        res.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data:; connect-src 'none'; frame-src 'none'; worker-src 'none'");
+        res.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data:; connect-src 'self'; frame-src 'none'; worker-src 'none'");
         res.end(req.method === 'HEAD' ? undefined : content);
     } catch { res.writeHead(404); res.end('Bulunamadı'); }
 }).listen(port, '127.0.0.1', () => console.log(`Yerel önizleme: http://127.0.0.1:${port} (Supabase test yanıtları)`));

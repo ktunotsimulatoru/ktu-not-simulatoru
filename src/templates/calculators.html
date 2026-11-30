@@ -394,7 +394,54 @@
         </div>
         <div id="agnoPlanlayici" class="tab-content{{active:agnoPlanlayici}}">
             <h2>AGNO ve Dönem Ortalaması</h2>
-            <p class="tab-description">Bu dönem aldığın dersleri girerek dönem ANO'nu hesapla. Mevcut AGNO ve toplam kredini de eklersen yeni AGNO'nu ve hedefin için gereken dönem ortalamasını aynı ekranda gör.</p>
+            <p class="tab-description">Derslerini yarıyıl yarıyıl girerek her dönemin ANO'sunu ve o döneme kadarki AGNO'nu gör. Kaldığın dersi tekrar aldığında eski not genel ortalamadan kendiliğinden düşer. Yalnızca tek bir dönemi hesaplamak istersen "Hızlı hesap"ı kullan.</p>
+            <div class="agno-mod-secici" role="group" aria-label="Hesaplama biçimi">
+                <button type="button" id="agno-mod-btn-transkript" class="active" aria-pressed="true" data-nk-click="agnoModSec" data-nk-click-arg0="transkript">Dönem dönem</button>
+                <button type="button" id="agno-mod-btn-hizli" aria-pressed="false" data-nk-click="agnoModSec" data-nk-click-arg0="hizli">Hızlı hesap</button>
+            </div>
+
+            <div id="agno-mod-transkript">
+                <details class="gano-bilgi-kutu tr-nasil">
+                    <summary class="gano-bilgi-baslik">Nasıl hesaplanıyor?</summary>
+                    <ul class="gano-bilgi-liste">
+                        <li><strong>Dönem ANO:</strong> o yarıyılda aldığın bütün dersler girer; sonradan tekrar etmiş olsan bile değişmez.</li>
+                        <li><strong>AGNO:</strong> her dersin yalnızca en son notu girer. Aynı adla tekrar girdiğin ders eski notun yerine geçer; geçtiğin dersi not yükseltmek için tekrar alırsan da son not geçerlidir.</li>
+                        <li><strong>Aldım / Almadım:</strong> o yarıyıl almadığın dersi "Almadım" yaparsan hiçbir ortalamaya girmez. Kaldığın ve almadığın dersler, sonraki yarıyıllarda "Ders ekle"ye bastığında liste halinde çıkar.</li>
+                        <li><strong>Plan:</strong> kredisini yazıp notunu boş bıraktığın ders planlanan ders sayılır; hedef AGNO hesabı bu dersler üzerinden yapılır.</li>
+                        <li><strong>DC</strong> dönem ANO'su en az 2.00 ise geçer. <strong>D</strong> 0.0 ile ortalamaya girer; <strong>G ve K</strong> girmez. Sonuçlar iki ondalığa yuvarlanır.</li>
+                    </ul>
+                </details>
+                <section class="tr-plan" aria-labelledby="tr-plan-baslik">
+                    <h3 id="tr-plan-baslik" class="agno-alt-baslik">Bölümünün ders planını yükle <span class="gano-opsiyonel">(opsiyonel)</span></h3>
+                    <p class="tr-plan-aciklama">Fakülteni, bölümünü ve tabi olduğun ders planını seç; yarıyıllar dersleri ve kredileriyle doldurulur, sen yalnızca harf notlarını girersin. Bölümünü ya da planını bulamazsan dersleri aşağıdan elle ekleyebilirsin.</p>
+                    <div class="tr-plan-grid">
+                        <div class="form-group"><label for="tr-plan-fakulte">Fakülte</label><select id="tr-plan-fakulte" data-nk-change="trPlanFakulteSecildi"><option value="">-- Fakülte seç --</option></select></div>
+                        <div class="form-group"><label for="tr-plan-bolum">Bölüm</label><select id="tr-plan-bolum" data-nk-change="trPlanBolumSecildi" disabled><option value="">-- Önce fakülte seç --</option></select></div>
+                        <div class="form-group"><label for="tr-plan-surum">Ders planı</label><select id="tr-plan-surum" data-nk-change="trPlanSurumSecildi" disabled><option value="">-- Önce bölüm seç --</option></select></div>
+                    </div>
+                    <div class="gano-alt-butonlar"><button type="button" id="tr-plan-uygula" class="gano-hesapla-btn" data-nk-click="trPlanUygula" disabled>Dersleri doldur</button></div>
+                    <div id="tr-plan-durum" role="status" aria-live="polite"></div>
+                </section>
+                <section class="tr-ozet-alani" aria-labelledby="tr-ozet-baslik">
+                    <h3 id="tr-ozet-baslik" class="agno-alt-baslik">Genel durum</h3>
+                    <div id="tr-ozet" role="status" aria-live="polite"></div>
+                </section>
+                <div id="tr-donemler"></div>
+                <div class="gano-alt-butonlar"><button type="button" class="gano-hesapla-btn" data-nk-click="trDonemEkle">+ Yarıyıl ekle</button></div>
+                <div class="tr-araclar">
+                    <div class="form-group tr-hedef-grup"><label for="tr-hedef">Hedef AGNO <span class="gano-opsiyonel">(opsiyonel)</span></label><input id="tr-hedef" type="number" min="0" max="4" step="0.01" placeholder="3.00" data-nk-input="trHedefDegisti" data-nk-input-arg0="@this"><small>Planlanan derslerde gereken ortalamayı hesaplar.</small></div>
+                    <div class="tr-yedek">
+                        <button type="button" class="tr-arac-btn" data-nk-click="trDisaAktar">Yedek indir</button>
+                        <label class="tr-arac-btn" for="tr-ice-aktar">Yedekten yükle</label>
+                        <input type="file" id="tr-ice-aktar" class="tr-dosya" accept="application/json,.json" data-nk-change="trIceAktar" data-nk-change-arg0="@this">
+                        <button type="button" class="tr-arac-btn tr-arac-sil" data-nk-click="trTemizle">Tümünü temizle</button>
+                    </div>
+                </div>
+                <div id="tr-mesaj" role="status" aria-live="polite"></div>
+                <p class="info-text">Girdiğin dersler ve ders adları yalnızca bu tarayıcıda saklanır. Site istatistikleri için yalnızca anonim özet (dönem ANO'su, ders sayısı, kredi) kaydedilir. Tarayıcı verilerini silersen derslerin kaybolur; "Yedek indir" ile dosya olarak saklayabilirsin.</p>
+            </div>
+
+            <div id="agno-mod-hizli" hidden>
             <div class="gano-bilgi-kutu">
                 <div class="gano-bilgi-baslik">2026-2027 yeni sistemine göre</div>
                 <ul class="gano-bilgi-liste">
@@ -432,7 +479,8 @@
                     <div id="agno-kayitli-donemler"><p class="veri-yukle">Kaydedilen dönemler yükleniyor...</p></div>
                 </div>
             </section>{{/if}}
-            <p class="info-text"><strong>Kaynak:</strong> KTÜ Önlisans ve Lisans Programlarında Başarı Notunun Değerlendirilmesine Dair Usul ve Esaslar, Madde 11-13 ve Tablo 3; 2026-2027 eğitim öğretim döneminden itibaren geçerlidir. Resmi sonuç için öğrenci bilgi sistemindeki transkript esas alınır.</p>
+            </div>
+            <p class="info-text"><strong>Kaynak:</strong> KTÜ Ön Lisans ve Lisans Eğitim-Öğretim Yönetmeliği (Resmî Gazete 16.11.2026) Madde 25, 27, 28 ve 29; Başarı Notunun Değerlendirilmesine Dair Usul ve Esaslar, Madde 11-13 ve Tablo 3. 2026-2027 eğitim öğretim yılından itibaren geçerlidir. Resmi sonuç için öğrenci bilgi sistemindeki transkript esas alınır.</p>
         </div>
         <div id="veriPaylasim" class="tab-content{{active:veriPaylasim}}">
             <h2>Ders Verileri</h2>

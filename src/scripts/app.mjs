@@ -19,8 +19,10 @@ import * as module16 from './modules/game.mjs';
 import * as module17 from './modules/gpa-core.mjs';
 import * as module18 from './modules/gpa.mjs';
 import * as module19 from './modules/error-monitor.mjs';
+import * as module20 from './modules/transcript-core.mjs';
+import * as module21 from './modules/transcript.mjs';
 
-for (const module of [module0, module1, module2, module3, module4, module5, module6, module7, module8, module9, module10, module11, module12, module13, module14, module15, module16, module17, module18, module19]) {
+for (const module of [module0, module1, module2, module3, module4, module5, module6, module7, module8, module9, module10, module11, module12, module13, module14, module15, module16, module17, module18, module19, module20, module21]) {
     for (const name of Object.keys(module)) {
         Object.defineProperty(window, name, { configurable: true, get: () => module[name] });
     }

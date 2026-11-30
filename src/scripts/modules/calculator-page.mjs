@@ -7,6 +7,7 @@ import { getMutlakDegerlendirmeNotu, hesaplaDersNotu, gerekenFinaliHesapla, gere
 import { hesaplamaLogKaydet, sayfaGoruntulemeLogKaydet, istatistikleriYukle } from './statistics.mjs';
 import { urldenHesaplamaYukle } from './semester.mjs';
 import { agnoSayfasiBaslat } from './gpa.mjs';
+import { transkriptSayfasiBaslat } from './transcript.mjs';
 import { hataIzlemeyiBaslat } from './error-monitor.mjs';
 import { fakulteleriYukle, yilSecenekleriniDoldur, veriEkleSubmit, modalFakulteleriHazirla } from './courses.mjs';
 
@@ -664,6 +665,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // --- Birleşik ANO / AGNO hesaplayıcısını başlat ---
         agnoSayfasiBaslat();
+        transkriptSayfasiBaslat();
 
         // --- Paylaşma linki varsa yükle ---
         urldenHesaplamaYukle();
