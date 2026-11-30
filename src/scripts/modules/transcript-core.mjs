@@ -269,4 +269,18 @@ function transkriptIstatistikOzeti(sonuc) {
     };
 }
 
-export { transkriptHesapla, transkriptIstatistikOzeti, yuvarla2, adNormallestir, dersAnahtari };
+// Ders bazında anonim istatistik için: hazır plandan gelen (anahtarı olan) derslerin notları.
+// Elle yazılmış, plandaki bir dersle eşleşmeyen satırlar ve ders adları dahil edilmez.
+function transkriptDersNotlari(sonuc) {
+    const denemeSayaci = new Map(), liste = [];
+    for (const donem of sonuc?.donemler ?? [])
+        for (const d of donem.dersler) {
+            if (d.tur !== 'notlu' || !d.hamAnahtar) continue;
+            const deneme = (denemeSayaci.get(d.anahtar) ?? 0) + 1;
+            denemeSayaci.set(d.anahtar, deneme);
+            liste.push({ anahtar: d.hamAnahtar, yariyil: donem.sira, deneme, harf: d.not, onceki: d.tekrar?.not ?? null });
+        }
+    return liste.slice(0, 400);
+}
+
+export { transkriptHesapla, transkriptIstatistikOzeti, transkriptDersNotlari, yuvarla2, adNormallestir, dersAnahtari };

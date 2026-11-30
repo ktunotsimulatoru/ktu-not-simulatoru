@@ -2,7 +2,7 @@ import { getSupabase } from './api.mjs';
 import { escHtml } from './dom.mjs';
 import { hataKaydet } from './error-monitor.mjs';
 import { AGNO_KATSAYILARI, AGNO_HARIC_NOTLAR } from './gpa-core.mjs';
-import { transkriptHesapla, transkriptIstatistikOzeti } from './transcript-core.mjs';
+import { transkriptHesapla, transkriptIstatistikOzeti, transkriptDersNotlari } from './transcript-core.mjs';
 
 // ============================================================
 // DÖNEM DÖNEM AGNO — elle giriş ekranı
@@ -103,12 +103,14 @@ function mesajGoster(metin, hata = false) {
 // Kullanıcı düzenlemeyi bıraktıktan kısa süre sonra transkriptin o anki özeti gönderilir; aynı
 // sayfa ziyaretindeki sonraki gönderimler aynı satırı günceller. Oturum kimliği her sayfa
 // açılışında rastgele üretilir ve saklanmaz: ziyaretler birbirine bağlanamaz. Ders adı gitmez;
-// yalnızca sayılar, ortalamalar ve (plan yüklendiyse) hangi bölüm planının kullanıldığı gider.
+// sayılar, ortalamalar ve (plan yüklendiyse) kullanılan bölüm planı ile o plandaki derslere
+// girilen harf notları gider.
 function istatistikPlanla() {
     clearTimeout(istatistikZamanlayici);
     istatistikZamanlayici = setTimeout(async () => {
         try {
-            const ozet = transkriptIstatistikOzeti(transkriptHesapla({ donemler: durum.donemler }));
+            const sonuc = transkriptHesapla({ donemler: durum.donemler });
+            const ozet = transkriptIstatistikOzeti(sonuc);
             if (!ozet) return;
             const hedef = durum.hedef === '' ? null : Number(durum.hedef);
             const govde = {
@@ -120,11 +122,16 @@ function istatistikPlanla() {
                 p_hedef_agno: Number.isFinite(hedef) ? hedef : null,
                 p_is_mobile: /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
             };
-            const imza = JSON.stringify(govde);
+            // Hazır plan yüklüyse plandaki derslere girilen harf notları da gider (ders bazında
+            // istatistik için); ders adı ve elle eklenen dersler gitmez.
+            const dersler = govde.p_plan_kimligi ? transkriptDersNotlari(sonuc) : [];
+            const imza = JSON.stringify([govde, dersler]);
             if (imza === istatistikSonImza) return;
             istatistikSonImza = imza;
             istatistikOturumu ??= crypto.randomUUID();
-            await getSupabase().rpc('agno_donem_log_kaydet', { p_oturum: istatistikOturumu, ...govde });
+            const { data } = await getSupabase().rpc('agno_donem_log_kaydet', { p_oturum: istatistikOturumu, ...govde });
+            if (data?.basarili && govde.p_plan_kimligi)
+                await getSupabase().rpc('agno_ders_notlari_kaydet', { p_oturum: istatistikOturumu, p_plan_kimligi: govde.p_plan_kimligi, p_dersler: dersler });
         } catch (hata) { /* istatistik arayüzü etkilemez */ }
     }, ISTATISTIK_GECIKME_MS);
 }

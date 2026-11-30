@@ -1104,6 +1104,7 @@ async function agnoPlanAdlariniYukle() {
 async function agnoDonemOzetiYukle() {
     const alan = document.getElementById('agno-donem-icerik');
     if (!alan) return;
+    agnoDersBolumleriniYukle();
     alan.innerHTML = '<div class="yukleniyor">Yükleniyor...</div>';
     const gun = Number(document.getElementById('agno-donem-gun')?.value) || null;
     const [{ data, error }, adlar] = await Promise.all([sb.rpc('admin_agno_donem_ozeti', { p_admin_token: adminToken(), p_gun: gun }), agnoPlanAdlariniYukle()]);
@@ -1142,6 +1143,73 @@ async function agnoDonemOzetiYukle() {
             ${bolumler.length ? `<table><thead><tr><th>Bölüm</th><th>Fakülte</th><th>Transkript</th><th>Ortalama AGNO</th><th>Tekrar giren</th></tr></thead><tbody>${bolumler.map(b => { const ad = adlar.bolum.get(`${b.fakulte}--${b.bolum}`); return `<tr><td>${escHtml(ad?.bolum || b.bolum)}</td><td>${escHtml(ad?.fakulte || b.fakulte)}</td><td>${say(b.adet)}</td><td>${ondalik(b.ort_agno)}</td><td>${say(b.tekrar_kullanan)}</td></tr>`; }).join('')}</tbody></table>` : '<div class="bos-mesaj">Henüz hazır planla girilmiş transkript yok.</div>'}</div>
         <div class="admin-tablo-wrapper"><div class="admin-tablo-baslik"><span>📚 En Çok Yüklenen Ders Planları (ilk 15)</span></div>
             ${planlar.length ? `<table><thead><tr><th>Plan</th><th>Transkript</th></tr></thead><tbody>${planlar.map(p => `<tr><td>${escHtml(adlar.plan.get(p.plan_kimligi) || p.plan_kimligi)}</td><td>${say(p.adet)}</td></tr>`).join('')}</tbody></table>` : '<div class="bos-mesaj">Veri yok.</div>'}</div>`;
+}
+
+// Ders bazında notlar: bölüm seçilince o bölümün plan dosyalarından ders adları çözülür.
+let agnoDersVerisi = null, agnoDersAdlari = new Map();
+const AGNO_HARF_SIRASI = ['AA', 'BA', 'BB', 'CB', 'CC', 'DC', 'DD', 'FD', 'FF', 'D', 'G', 'K'];
+async function agnoDersBolumleriniYukle() {
+    const sec = document.getElementById('agno-ders-bolum');
+    if (!sec) return;
+    const secili = sec.value;
+    const gun = Number(document.getElementById('agno-donem-gun')?.value) || null;
+    const [{ data, error }, adlar] = await Promise.all([sb.rpc('admin_agno_ders_ozeti', { p_admin_token: adminToken(), p_gun: gun }), agnoPlanAdlariniYukle()]);
+    if (error) {
+        if (oturumSuresiDolduMuKontrolEt(error.message)) return;
+        if (['42883', 'PGRST202'].includes(error.code)) document.getElementById('agno-ders-icerik').innerHTML = '<div class="bos-mesaj">Ders bazında notlar için 019 migrationını çalıştırın.</div>';
+        return;
+    }
+    sec.innerHTML = '<option value="">Bölüm seçin</option>' + (data?.bolumler || []).map(b => { const ad = adlar.bolum.get(`${b.fakulte}--${b.bolum}`);
+        return `<option value="${escAttr(`${b.fakulte}--${b.bolum}`)}">${escHtml(ad?.bolum || b.bolum)} (${Number(b.transkript)} transkript)</option>`; }).join('');
+    if ([...sec.options].some(o => o.value === secili)) sec.value = secili;
+    if (sec.value) agnoDersOzetiYukle();
+}
+async function agnoDersAdlariniYukle(fakulte, bolum) {
+    const adlar = new Map();
+    try {
+        const dizin = await (await fetch('mufredat/index.json')).json();
+        const planlar = (dizin.fakulteler || []).flatMap(f => f.bolumler || []).flatMap(b => b.planlar || []).filter(p => String(p.id).startsWith(`${fakulte}--${bolum}--`));
+        await Promise.all(planlar.map(async p => {
+            const plan = await (await fetch(`mufredat/${p.id}.json`)).json();
+            for (const y of plan.yariyillar || []) (y.d || []).forEach((d, i) => {
+                if (d.k) { if (!adlar.has(d.k)) adlar.set(d.k, d.a); }
+                else adlar.set(`${p.id}|yuva:${y.y}.${i + 1}`, d.a);
+            });
+        }));
+    } catch (e) { /* ad bulunamazsa kod gösterilir */ }
+    return adlar;
+}
+async function agnoDersOzetiYukle() {
+    const alan = document.getElementById('agno-ders-icerik'), deger = document.getElementById('agno-ders-bolum')?.value || '';
+    if (!alan) return;
+    if (!deger) { agnoDersVerisi = null; alan.innerHTML = '<div class="bos-mesaj">Dersleri görmek için bölüm seçin.</div>'; return; }
+    alan.innerHTML = '<div class="yukleniyor">Yükleniyor...</div>';
+    const [fakulte, bolum] = deger.split('--');
+    const gun = Number(document.getElementById('agno-donem-gun')?.value) || null;
+    const [{ data, error }, adlar] = await Promise.all([
+        sb.rpc('admin_agno_ders_ozeti', { p_admin_token: adminToken(), p_fakulte: fakulte, p_bolum: bolum, p_gun: gun }), agnoDersAdlariniYukle(fakulte, bolum)]);
+    if (error) { if (oturumSuresiDolduMuKontrolEt(error.message)) return; alan.innerHTML = `<div class="bos-mesaj">${escHtml(error.message)}</div>`; return; }
+    agnoDersVerisi = data || {}; agnoDersAdlari = adlar;
+    agnoDersTablosunuCiz();
+}
+function agnoDersTablosunuCiz() {
+    const alan = document.getElementById('agno-ders-icerik');
+    if (!alan || !agnoDersVerisi) return;
+    const v = agnoDersVerisi, sira = document.getElementById('agno-ders-sira')?.value || 'kalma';
+    const oran = (a, b) => Number(b) ? Number(a) / Number(b) : 0;
+    const dersler = [...(v.dersler || [])].sort((a, b) =>
+        sira === 'kayit' ? b.transkript - a.transkript
+        : sira === 'tekrar' ? b.tekrar - a.tekrar
+        : sira === 'ortalama' ? (a.ort_katsayi ?? 9) - (b.ort_katsayi ?? 9)
+        : oran(b.ilk_alista_kalan, b.ilk_alis) - oran(a.ilk_alista_kalan, a.ilk_alis) || b.transkript - a.transkript);
+    const ozet = `<p style="font-size:0.82em;color:var(--muted);margin:0 0 10px;">${Number(v.transkript || 0).toLocaleString('tr-TR')} transkript · ${Number(v.not_sayisi || 0).toLocaleString('tr-TR')} not${Number(v.gizlenen) ? ` · ${Number(v.gizlenen)} ders ${Number(v.en_az)}'ten az transkriptte görüldüğü için gizli` : ''}</p>`;
+    if (!dersler.length) { alan.innerHTML = ozet + '<div class="bos-mesaj">Bu bölümde gösterilecek kadar kayıt birikmedi.</div>'; return; }
+    alan.innerHTML = ozet + `<table><thead><tr><th>Ders</th><th>Transkript</th><th>Ort. not</th><th>İlk alışta kalma</th><th>DC</th><th>Tekrar</th><th>Yükseltme</th><th>Not dağılımı</th></tr></thead><tbody>${dersler.map(d => {
+        const yuva = String(d.ders_anahtari).startsWith('yuva:');
+        const ad = yuva ? agnoDersAdlari.get(`${d.plan_kimligi}|${d.ders_anahtari}`) : agnoDersAdlari.get(d.ders_anahtari);
+        const dagilim = AGNO_HARF_SIRASI.filter(h => d.dagilim?.[h]).map(h => `${h} ${Number(d.dagilim[h])}`).join(' · ');
+        return `<tr><td>${escHtml(ad || d.ders_anahtari)}<br><small>${escHtml(yuva ? 'seçmeli yuvası' : d.ders_anahtari)} · ort. ${d.ort_yariyil ?? '—'}. yarıyılda alınıyor</small></td><td>${Number(d.transkript)}</td><td>${d.ort_katsayi == null ? '—' : Number(d.ort_katsayi).toFixed(2)}</td><td>${Number(d.ilk_alis) ? `%${Math.round(oran(d.ilk_alista_kalan, d.ilk_alis) * 100)} <small>(${Number(d.ilk_alista_kalan)}/${Number(d.ilk_alis)})</small>` : '—'}</td><td>${Number(d.dc)}</td><td>${Number(d.tekrar)}</td><td>${Number(d.yukseltme)}</td><td><small>${escHtml(dagilim)}</small></td></tr>`;
+    }).join('')}</tbody></table>`;
 }
 
 // ── DERS PLANI HATA BİLDİRİMLERİ (AGNO sayfası, anonim) ──

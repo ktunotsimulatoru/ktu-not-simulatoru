@@ -490,6 +490,22 @@
                 </div>
             </div>
             <div id="agno-donem-icerik"><div class="yukleniyor">Yükleniyor...</div></div>
+            <div class="admin-tablo-wrapper" style="margin-top:18px;">
+                <div class="admin-tablo-baslik">
+                    <span>📖 Derslere Göre Notlar</span>
+                    <div class="btn-grup">
+                        <select class="filtre-select" id="agno-ders-bolum" data-nk-change="agnoDersOzetiYukle"><option value="">Bölüm seçin</option></select>
+                        <select class="filtre-select" id="agno-ders-sira" data-nk-change="agnoDersTablosunuCiz">
+                            <option value="kalma">En çok kalınan</option>
+                            <option value="ortalama">En düşük ortalama</option>
+                            <option value="kayit">En çok kayıt</option>
+                            <option value="tekrar">En çok tekrar edilen</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="admin-bolum-aciklama">Hazır ders planı yükleyenlerin o plandaki derslere girdiği harf notları. Elle yazılan dersler dahil değildir. Gizlilik için bir ders, en az 5 ayrı transkriptte görülmeden listelenmez. Kalma oranı ilk alışa göredir (DD, FD, FF, D, K); DC ayrı gösterilir çünkü geçip geçmediği dönem ortalamasına bağlıdır.</div>
+                <div id="agno-ders-icerik"><div class="bos-mesaj">Dersleri görmek için bölüm seçin.</div></div>
+            </div>
         </div>
 
         <!-- ANO DERS ANALİZİ -->

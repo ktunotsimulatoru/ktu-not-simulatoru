@@ -71,5 +71,7 @@ test('Panelde dönem dönem AGNO sekmesi hızlı hesap sekmesinden ayrı ve bağ
     const beklenen = [...sql.slice(sql.indexOf('function public.agno_donem_log_kaydet('), sql.indexOf('returns jsonb')).matchAll(/\b(p_[a-z_]+)\b/g)].map(m => m[1]).sort();
     const istemci = fs.readFileSync('src/scripts/modules/transcript.mjs', 'utf8');
     const govde = istemci.slice(istemci.indexOf('function istatistikPlanla'), istemci.indexOf('// ---------- Çizim'));
-    assert.deepEqual([...new Set([...govde.matchAll(/\b(p_[a-z_]+):/g)].map(m => m[1]))].sort(), beklenen);
+    assert.deepEqual([...new Set([...govde.matchAll(/\b(p_[a-z_]+):/g)].map(m => m[1]))]
+        .filter(ad => ad !== 'p_dersler')   // 019'daki ayrı ders notu fonksiyonuna ait
+        .sort(), beklenen);
 });
