@@ -99,6 +99,7 @@ function sekmeDegistir(bolum, btn) {
     else if (bolum === 'istatistik') { istatistikleriYukle(); platformOzetiYukle(); isletimOzetiYukle(); }
     else if (bolum === 'derin') derinAnalizYukle();
     else if (bolum === 'anodersler') anoDersAnalizYukle();
+    else if (bolum === 'agnodonem') agnoDonemOzetiYukle();
     else if (bolum === 'oyun') oyunIstatistikYukle();
 }
 
@@ -1083,6 +1084,64 @@ async function bildirimKapat(id) {
     if (adminYetkisizIseGirisEkraninaDon(sonuc)) return;
     if (!sonuc?.basarili) { bildirimGoster(sonuc?.hata || 'Bildirim kapatılamadı.', 'hata'); return; }
     bildirimGoster('Bildirim incelendi olarak kapatıldı.', 'basari'); bildirimleriYukle();
+}
+
+// ── DÖNEM DÖNEM AGNO İSTATİSTİKLERİ (transkript modu; hızlı hesaptan ayrı) ──
+let agnoPlanAdlari = null;   // "fakulte--bolum" -> bölüm adı, plan kimliği -> plan adı
+async function agnoPlanAdlariniYukle() {
+    if (agnoPlanAdlari) return agnoPlanAdlari;
+    agnoPlanAdlari = { bolum: new Map(), plan: new Map() };
+    try {
+        const dizin = await (await fetch('mufredat/index.json')).json();
+        for (const f of dizin.fakulteler || []) for (const b of f.bolumler || []) for (const p of b.planlar || []) {
+            const [fak, bol] = String(p.id).split('--');
+            agnoPlanAdlari.bolum.set(`${fak}--${bol}`, { bolum: b.ad, fakulte: f.ad });
+            agnoPlanAdlari.plan.set(p.id, `${b.ad} · ${p.ad}`);
+        }
+    } catch (e) { /* adlar bulunamazsa kimlikler gösterilir */ }
+    return agnoPlanAdlari;
+}
+async function agnoDonemOzetiYukle() {
+    const alan = document.getElementById('agno-donem-icerik');
+    if (!alan) return;
+    alan.innerHTML = '<div class="yukleniyor">Yükleniyor...</div>';
+    const gun = Number(document.getElementById('agno-donem-gun')?.value) || null;
+    const [{ data, error }, adlar] = await Promise.all([sb.rpc('admin_agno_donem_ozeti', { p_admin_token: adminToken(), p_gun: gun }), agnoPlanAdlariniYukle()]);
+    if (error) {
+        if (oturumSuresiDolduMuKontrolEt(error.message)) return;
+        const eksik = ['42883', 'PGRST202'].includes(error.code);
+        alan.innerHTML = `<div class="bos-mesaj">${eksik ? 'Dönem dönem AGNO istatistikleri için 018 migrationını çalıştırın.' : escHtml(error.message)}</div>`;
+        return;
+    }
+    const d = data || {}, toplam = Number(d.toplam || 0);
+    if (!toplam) { alan.innerHTML = '<div class="bos-mesaj">Bu dönemde kayıt yok.</div>'; return; }
+    const say = v => Number(v || 0).toLocaleString('tr-TR'), yuzde = v => `%${toplam ? Math.round(Number(v || 0) * 100 / toplam) : 0}`;
+    const ondalik = v => v == null ? '—' : Number(v).toFixed(2);
+    const kart = (baslik, deger, alt) => `<div class="stat-karti"><div class="stat-karti-baslik">${baslik}</div><div class="stat-karti-deger">${deger}</div><div class="stat-karti-alt">${alt}</div></div>`;
+    const cubuk = (adet, enCok) => `<div style="background:var(--border);border-radius:4px;height:8px;min-width:120px;"><div style="background:var(--accent);height:8px;border-radius:4px;width:${enCok ? Math.round(adet * 100 / enCok) : 0}%"></div></div>`;
+    const dagilim = d.agno_dagilimi || [], enCokAralik = Math.max(1, ...dagilim.map(x => Number(x.adet)));
+    const yariyillar = d.yariyil_anolari || [], bolumler = d.bolumler || [], planlar = d.planlar || [];
+    alan.innerHTML = `
+        <div class="stat-karti-grid" style="margin-bottom:20px;">
+            ${kart('🧮 Transkript', say(toplam), `Son 24 saat: ${say(d.son_24_saat)} · son 7 gün: ${say(d.son_7_gun)}`)}
+            ${kart('🎯 Ortalama AGNO', ondalik(d.ort_agno), `2.00 altı: ${say(d.iki_alti)} (${yuzde(d.iki_alti)})`)}
+            ${kart('📚 Hazır plan kullanan', yuzde(d.planli), `${say(d.planli)} planlı · ${say(d.elle)} elle giriş`)}
+            ${kart('🗓️ Ortalama giriş', `${d.ort_yariyil ?? '—'} yarıyıl`, `Transkript başına ${d.ort_ders ?? '—'} notlu ders`)}
+            ${kart('🔁 Ders tekrarı giren', yuzde(d.tekrar_kullanan), `${say(d.tekrar_kullanan)} transkript · not yükseltme: ${say(d.yukseltme_kullanan)}`)}
+            ${kart('⚠️ Verilmemiş dersi olan', yuzde(d.kalan_dersi_olan), `${say(d.kalan_dersi_olan)} transkript · "Almadım" kullanan: ${say(d.pasif_kullanan)}`)}
+            ${kart('🏁 Hedef AGNO giren', yuzde(d.hedef_giren), `Ortalama hedef: ${ondalik(d.ort_hedef)}`)}
+            ${kart('📱 Mobil', yuzde(d.mobil), `${say(d.mobil)} transkript`)}
+        </div>
+        <div class="bolum-grid">
+            <div class="admin-tablo-wrapper"><div class="admin-tablo-baslik"><span>🎯 AGNO Dağılımı</span></div>
+                <table><thead><tr><th>Aralık</th><th>Transkript</th><th>Pay</th><th></th></tr></thead><tbody>${dagilim.map(x => `<tr><td>${escHtml(x.aralik)}</td><td>${say(x.adet)}</td><td>${yuzde(x.adet)}</td><td>${cubuk(Number(x.adet), enCokAralik)}</td></tr>`).join('')}</tbody></table></div>
+            <div class="admin-tablo-wrapper"><div class="admin-tablo-baslik"><span>🗓️ Yarıyıla Göre Ortalama Dönem ANO'su</span></div>
+                ${yariyillar.length ? `<table><thead><tr><th>Yarıyıl</th><th>Ortalama ANO</th><th>Kayıt</th></tr></thead><tbody>${yariyillar.map(y => `<tr><td>${Number(y.yariyil)}. yarıyıl</td><td>${ondalik(y.ort_ano)}</td><td>${say(y.adet)}</td></tr>`).join('')}</tbody></table>` : '<div class="bos-mesaj">Veri yok.</div>'}</div>
+        </div>
+        <div class="admin-tablo-wrapper"><div class="admin-tablo-baslik"><span>🏫 Bölümlere Göre Kullanım (ilk 25)</span></div>
+            ${bolumler.length ? `<table><thead><tr><th>Bölüm</th><th>Fakülte</th><th>Transkript</th><th>Ortalama AGNO</th><th>Tekrar giren</th></tr></thead><tbody>${bolumler.map(b => { const ad = adlar.bolum.get(`${b.fakulte}--${b.bolum}`); return `<tr><td>${escHtml(ad?.bolum || b.bolum)}</td><td>${escHtml(ad?.fakulte || b.fakulte)}</td><td>${say(b.adet)}</td><td>${ondalik(b.ort_agno)}</td><td>${say(b.tekrar_kullanan)}</td></tr>`; }).join('')}</tbody></table>` : '<div class="bos-mesaj">Henüz hazır planla girilmiş transkript yok.</div>'}</div>
+        <div class="admin-tablo-wrapper"><div class="admin-tablo-baslik"><span>📚 En Çok Yüklenen Ders Planları (ilk 15)</span></div>
+            ${planlar.length ? `<table><thead><tr><th>Plan</th><th>Transkript</th></tr></thead><tbody>${planlar.map(p => `<tr><td>${escHtml(adlar.plan.get(p.plan_kimligi) || p.plan_kimligi)}</td><td>${say(p.adet)}</td></tr>`).join('')}</tbody></table>` : '<div class="bos-mesaj">Veri yok.</div>'}</div>`;
 }
 
 // ── DERS PLANI HATA BİLDİRİMLERİ (AGNO sayfası, anonim) ──

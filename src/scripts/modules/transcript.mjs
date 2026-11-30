@@ -2,14 +2,13 @@ import { getSupabase } from './api.mjs';
 import { escHtml } from './dom.mjs';
 import { hataKaydet } from './error-monitor.mjs';
 import { AGNO_KATSAYILARI, AGNO_HARIC_NOTLAR } from './gpa-core.mjs';
-import { hesaplamaLogKaydet } from './statistics.mjs';
-import { transkriptHesapla } from './transcript-core.mjs';
+import { transkriptHesapla, transkriptIstatistikOzeti } from './transcript-core.mjs';
 
 // ============================================================
 // DÖNEM DÖNEM AGNO — elle giriş ekranı
 // Hesap transcript-core.mjs içindedir; bu dosya yalnızca durumu tutar ve çizer.
-// Dersler yalnızca bu tarayıcıda (localStorage) saklanır. Sunucuya yalnızca hızlı hesaptaki
-// ile aynı anonim özet gider: dönem ANO'su, ders sayısı, kredi, başarısız ve DC sayısı.
+// Dersler yalnızca bu tarayıcıda (localStorage) saklanır. Sunucuya yalnızca anonim bir özet
+// gider (bkz. istatistikPlanla): AGNO, yarıyıl ortalamaları, sayılar ve kullanılan bölüm planı.
 // ============================================================
 
 const DEPO_ANAHTARI = 'ktu-transkript-v1';
@@ -23,11 +22,12 @@ let durum = { surum: 1, sonId: 0, hedef: '', plan: null, donemler: [] };
 let planDizini = null;                 // public/mufredat/index.json
 const PLAN_KIMLIGI = /^[a-z0-9]+(?:-{1,2}[a-z0-9]+)*$/;   // fakulte--bolum--plan
 let baslatildi = false;
-const istatistikZamanlayicilar = new Map();   // yarıyıl id -> bekleyen kayıt
+let istatistikZamanlayici = null;
+let istatistikOturumu = null;          // bu sayfa ziyaretine özgü rastgele kimlik; saklanmaz
 const eklenebilirler = new Map();        // yarıyıl id -> o yarıyıla eklenebilecek kalan/alınmamış dersler
 const yukseltilebilirler = new Map();    // yarıyıl id -> not yükseltmek için tekrar alınabilecek geçilmiş dersler
-const istatistikSonImza = new Map();   // yarıyıl id -> en son kaydedilen özetin imzası
-const ISTATISTIK_GECIKME_MS = 2500;
+let istatistikSonImza = '';             // en son gönderilen özet (aynısı tekrar gönderilmez)
+const ISTATISTIK_GECIKME_MS = 4000;
 
 const attr = deger => escHtml(deger).replace(/"/g, '&quot;');
 const sayi2 = deger => deger == null ? '—' : deger.toFixed(2);
@@ -99,33 +99,34 @@ function mesajGoster(metin, hata = false) {
 
 // ---------- Anonim kullanım istatistiği ----------
 
-// Kullanıcı bir yarıyılı düzenlemeyi bıraktıktan kısa süre sonra o yarıyılın ANO özetini,
-// hızlı hesapla aynı 'ano' kaydı olarak yazar. Yalnızca düzenlenen yarıyıl kaydedilir (sayfayı
-// açmak ya da kayıtlı veriyi görmek kayıt üretmez) ve aynı özet ikinci kez yazılmaz.
-// Ders adları gönderilmez.
-function istatistikPlanla(donemId) {
-    clearTimeout(istatistikZamanlayicilar.get(donemId));
-    istatistikZamanlayicilar.set(donemId, setTimeout(() => {
-        istatistikZamanlayicilar.delete(donemId);
+// Dönem dönem modunun kendi kaydı (agno_donem_loglari; hızlı hesabın 'ano' kayıtlarına karışmaz).
+// Kullanıcı düzenlemeyi bıraktıktan kısa süre sonra transkriptin o anki özeti gönderilir; aynı
+// sayfa ziyaretindeki sonraki gönderimler aynı satırı günceller. Oturum kimliği her sayfa
+// açılışında rastgele üretilir ve saklanmaz: ziyaretler birbirine bağlanamaz. Ders adı gitmez;
+// yalnızca sayılar, ortalamalar ve (plan yüklendiyse) hangi bölüm planının kullanıldığı gider.
+function istatistikPlanla() {
+    clearTimeout(istatistikZamanlayici);
+    istatistikZamanlayici = setTimeout(async () => {
         try {
-            const index = durum.donemler.findIndex(d => d.id === donemId);
-            if (index === -1) return;
-            const s = transkriptHesapla({ donemler: durum.donemler }).donemler[index];
-            if (s.ano == null) return;
-            const notlular = s.dersler.filter(d => d.tur === 'notlu');
-            const ozet = {
-                ano: s.ano,
-                ders_sayisi: notlular.length,
-                toplam_kredi: s.anoKredi,
-                basarisiz_sayi: notlular.filter(d => d.basari === 'kaldi').length,
-                dc_sayi: notlular.filter(d => d.not === 'DC').length
+            const ozet = transkriptIstatistikOzeti(transkriptHesapla({ donemler: durum.donemler }));
+            if (!ozet) return;
+            const hedef = durum.hedef === '' ? null : Number(durum.hedef);
+            const govde = {
+                p_plan_kimligi: durum.plan && /^[a-z0-9-]+--[a-z0-9-]+--[a-z0-9-]+$/.test(durum.plan.id) ? durum.plan.id : null,
+                p_yariyil_sayisi: ozet.yariyilSayisi, p_notlu_ders: ozet.notluDers,
+                p_agno: ozet.agno, p_agno_kredi: ozet.agnoKredi, p_donem_anolari: ozet.donemAnolari,
+                p_tekrar_sayi: ozet.tekrarSayi, p_yukseltme_sayi: ozet.yukseltmeSayi,
+                p_tekrar_alinacak: ozet.tekrarAlinacak, p_pasif_sayi: ozet.pasifSayi,
+                p_hedef_agno: Number.isFinite(hedef) ? hedef : null,
+                p_is_mobile: /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
             };
-            const imza = JSON.stringify(ozet);
-            if (istatistikSonImza.get(donemId) === imza) return;
-            istatistikSonImza.set(donemId, imza);
-            hesaplamaLogKaydet('ano', null, null, null, ozet);
-        } catch (hata) { /* istatistik hesabı arayüzü etkilemez */ }
-    }, ISTATISTIK_GECIKME_MS));
+            const imza = JSON.stringify(govde);
+            if (imza === istatistikSonImza) return;
+            istatistikSonImza = imza;
+            istatistikOturumu ??= crypto.randomUUID();
+            await getSupabase().rpc('agno_donem_log_kaydet', { p_oturum: istatistikOturumu, ...govde });
+        } catch (hata) { /* istatistik arayüzü etkilemez */ }
+    }, ISTATISTIK_GECIKME_MS);
 }
 
 // ---------- Çizim ----------
@@ -371,6 +372,7 @@ function trHedefDegisti(el) {
     durum.hedef = deger !== '' && Number.isFinite(n) && n >= 0 && n <= 4 ? deger : '';
     durumuKaydet();
     trSonuclariGuncelle();
+    istatistikPlanla();
 }
 
 function trTemizle() {

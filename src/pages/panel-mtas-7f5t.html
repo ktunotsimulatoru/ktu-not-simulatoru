@@ -45,7 +45,8 @@
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="duyurular" data-nk-click-arg1="@this">📢 Duyurular</button>
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="anketler" data-nk-click-arg1="@this">📊 Anketler</button>
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="fakulteler" data-nk-click-arg1="@this">🏫 Fakülte & Bölüm</button>
-        <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="anodersler" data-nk-click-arg1="@this">🎓 ANO Ders Analizi</button>
+        <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="anodersler" data-nk-click-arg1="@this">🎓 ANO Ders Analizi (Hızlı hesap)</button>
+        <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="agnodonem" data-nk-click-arg1="@this">🧮 Dönem Dönem AGNO</button>
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="oyun" data-nk-click-arg1="@this">🎮 Not Yakala</button>
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="ayarlar" data-nk-click-arg1="@this">⚙️ Ayarlar</button>
     </div>
@@ -472,9 +473,29 @@
             </div>
         </div>
 
+        <!-- DÖNEM DÖNEM AGNO (transkript modu) -->
+        <div id="bolum-agnodonem" class="panel-bolum">
+            <div class="bolum-baslik">🧮 Dönem Dönem AGNO</div>
+            <div class="admin-bolum-aciklama">AGNO sayfasının "Dönem dönem" modundan gelen anonim özetler. Bir kayıt, bir sayfa ziyaretindeki transkriptin son halidir; ders adı ve kimlik tutulmaz. Hızlı hesabın ANO kayıtları burada sayılmaz.</div>
+            <div class="admin-tablo-baslik" style="margin-bottom:12px;">
+                <span>Dönem</span>
+                <div class="btn-grup">
+                    <select class="filtre-select" id="agno-donem-gun" data-nk-change="agnoDonemOzetiYukle">
+                        <option value="">Tüm zamanlar</option>
+                        <option value="30">Son 30 gün</option>
+                        <option value="7">Son 7 gün</option>
+                        <option value="1">Son 24 saat</option>
+                    </select>
+                    <button class="btn btn-gri" data-nk-click="agnoDonemOzetiYukle">↻ Yenile</button>
+                </div>
+            </div>
+            <div id="agno-donem-icerik"><div class="yukleniyor">Yükleniyor...</div></div>
+        </div>
+
         <!-- ANO DERS ANALİZİ -->
         <div id="bolum-anodersler" class="panel-bolum">
-            <div class="bolum-baslik">🎓 ANO Ders Analizi</div>
+            <div class="bolum-baslik">🎓 ANO Ders Analizi (Hızlı hesap)</div>
+            <div class="admin-bolum-aciklama">Bu sekme yalnızca AGNO sayfasındaki tek dönemlik <strong>Hızlı hesap</strong> kayıtlarını gösterir. Yarıyıl yarıyıl girilen transkriptler ayrı tutulur: <strong>Dönem Dönem AGNO</strong> sekmesine bakın.</div>
             <div class="stat-karti-grid" id="ano-ders-stat-kartlar" style="margin-bottom:20px;">
                 <div class="stat-karti"><div class="stat-karti-baslik">Yükleniyor...</div></div>
             </div>

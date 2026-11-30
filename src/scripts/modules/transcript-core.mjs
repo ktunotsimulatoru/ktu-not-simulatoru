@@ -159,7 +159,7 @@ function transkriptHesapla({ donemler = [], hedefAgno = null } = {}) {
 
             const onceki = sonNotlu.get(d.anahtar);
             if (onceki) {
-                d.tekrar = { donemSira: onceki.donemSira, not: onceki.not };
+                d.tekrar = { donemSira: onceki.donemSira, not: onceki.not, oncekiBasari: onceki.basari };
                 tekrarlar.push([d, onceki]);
                 onceki.yerineGecen = { donemSira: sira, not: d.not };
             }
@@ -246,4 +246,27 @@ function transkriptHesapla({ donemler = [], hedefAgno = null } = {}) {
     };
 }
 
-export { transkriptHesapla, yuvarla2, adNormallestir, dersAnahtari };
+// Anonim kullanım istatistiği için özet: yalnızca sayılar ve ortalamalar, ders adı yok.
+// Henüz hiç notlu ders yoksa null döner (kaydedilecek bir şey yok).
+function transkriptIstatistikOzeti(sonuc) {
+    if (!sonuc || sonuc.agno == null || !(sonuc.agnoKredi > 0)) return null;
+    const dersler = sonuc.donemler.flatMap(d => d.dersler);
+    const notlular = dersler.filter(d => d.tur === 'notlu');
+    const tekrarlar = notlular.filter(d => d.tekrar);
+    // Sondaki boş yarıyıllar (plandan gelip henüz not girilmemiş olanlar) atılır.
+    const anolar = sonuc.donemler.map(d => d.ano);
+    while (anolar.length && anolar[anolar.length - 1] == null) anolar.pop();
+    return {
+        yariyilSayisi: sonuc.donemler.filter(d => d.notluDersSayisi > 0).length,
+        notluDers: notlular.length,
+        agno: sonuc.agno,
+        agnoKredi: sonuc.agnoKredi,
+        donemAnolari: anolar.slice(0, 20),
+        tekrarSayi: tekrarlar.filter(d => d.tekrar.oncekiBasari !== 'gecti').length,
+        yukseltmeSayi: tekrarlar.filter(d => d.tekrar.oncekiBasari === 'gecti').length,
+        tekrarAlinacak: sonuc.tekrarAlinacaklar.length,
+        pasifSayi: dersler.filter(d => d.tur === 'pasif').length
+    };
+}
+
+export { transkriptHesapla, transkriptIstatistikOzeti, yuvarla2, adNormallestir, dersAnahtari };

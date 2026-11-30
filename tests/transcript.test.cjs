@@ -19,7 +19,7 @@ test('Tekrar edilen dersin eski notu kendi yarıyıl ortalamasında kalır, gene
     assert.equal(d2.agno,2.67); assert.equal(d2.agnoKredi,15);
     assert.deepEqual(d1.dersler[0].yerineGecen,{donemSira:2,not:'CC'});
     // Tekrarsız olsaydı: (0*4 + 3*4 + 2*3 + 3.5*4) / 15 = 32/15 = 2.13; tekrarla 2.67 -> +0.54
-    assert.deepEqual(d2.dersler[0].tekrar,{donemSira:1,not:'FF',agnoTekrarsiz:2.13,agno:2.67,fark:0.54});
+    assert.deepEqual(d2.dersler[0].tekrar,{donemSira:1,not:'FF',oncekiBasari:'kaldi',agnoTekrarsiz:2.13,agno:2.67,fark:0.54});
     assert.equal(r.agno,2.67); assert.equal(r.tekrarAlinacaklar.length,0);
 });
 
@@ -130,13 +130,22 @@ test('Onur eşikleri, 1,80 uyarısı, yuvarlama ve boş/eksik satırlar',async()
     assert.equal(transkriptHesapla({donemler:[]}).agno,null);
 });
 
-test('Dönem dönem ekran istatistiğe yalnızca anonim ANO özetini yazar; ders adı göndermez',()=>{
+test('Dönem dönem modu kendi anonim özetini üretir; ders adı içermez, hızlı hesap kaydına yazmaz',async()=>{
+    const {transkriptHesapla,transkriptIstatistikOzeti}=await yukle();
+    const r=transkriptHesapla({donemler:[
+        {dersler:[ders('Fizik',4,'FF'),ders('Mat',4,'BB'),ders('Kimya',3,'CB'),ders('Termo',4,'',{pasif:true}),ders('Dil',2,'DD')]},
+        {dersler:[ders('Fizik',4,'CC'),ders('Kimya',3,'BA')]},
+        {dersler:[ders('Statik',3,'')]}
+    ]});
+    assert.deepEqual(transkriptIstatistikOzeti(r),{yariyilSayisi:2,notluDers:6,agno:r.agno,agnoKredi:13,
+        donemAnolari:[r.donemler[0].ano,r.donemler[1].ano],tekrarSayi:1,yukseltmeSayi:1,tekrarAlinacak:1,pasifSayi:1});
+    assert.equal(transkriptIstatistikOzeti(transkriptHesapla({donemler:[{dersler:[ders('X',3,'')]}]})),null);
     const kaynak=require('node:fs').readFileSync('src/scripts/modules/transcript.mjs','utf8');
     const govde=kaynak.slice(kaynak.indexOf('function istatistikPlanla'),kaynak.indexOf('// ---------- Çizim'));
-    assert.match(govde,/hesaplamaLogKaydet\('ano', null, null, null, ozet\)/);
-    for(const alan of ['ano','ders_sayisi','toplam_kredi','basarisiz_sayi','dc_sayi'])assert.ok(govde.includes(alan+':'),alan);
-    assert.ok(!/\bad\b|anoDersGrupLogKaydet/.test(govde),'ders adı istatistiğe gitmemeli');
-    assert.match(govde,/istatistikSonImza\.get\(donemId\) === imza/);
+    assert.match(govde,/rpc\('agno_donem_log_kaydet'/);
+    assert.ok(!kaynak.includes('hesaplamaLogKaydet'),'yeni mod hızlı hesabın ANO kaydına yazmamalı');
+    assert.ok(!/\.ad\b|ders_adi/.test(govde),'ders adı istatistiğe gitmemeli');
+    assert.ok(!/localStorage|sessionStorage/.test(govde),'oturum kimliği saklanmamalı');
 });
 
 test('Plandan gelen ders anahtarla eşleşir: seçmeli yuvasına farklı ders alınsa da tekrar sayılır',async()=>{
