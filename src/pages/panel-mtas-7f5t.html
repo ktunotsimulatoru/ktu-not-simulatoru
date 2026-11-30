@@ -262,9 +262,22 @@
                         <div class="form-group-admin" style="flex:0 0 140px"><label>Durum</label>
                             <select id="duyuru-aktif"><option value="true">✅ Aktif</option><option value="false">⏸️ Pasif</option></select>
                         </div>
+                        <div class="form-group-admin" style="flex:0 0 170px"><label>Renk</label>
+                            <select id="duyuru-renk" data-nk-change="duyuruOnizlemeGuncelle">
+                                <option value="">🔵 Mavi (genel)</option>
+                                <option value="yesil">🟢 Yeşil (yenilik)</option>
+                                <option value="turuncu">🟠 Turuncu (uyarı)</option>
+                                <option value="kirmizi">🔴 Kırmızı (önemli)</option>
+                                <option value="mor">🟣 Mor</option>
+                            </select>
+                        </div>
                         <div class="form-group-admin" style="flex:0 0 190px"><label>Son Kullanma <span style="color:var(--muted);font-weight:400;">(opsiyonel)</span></label>
                             <input type="date" id="duyuru-bitis" style="width:100%;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:'Poppins',sans-serif;font-size:0.88em;">
                         </div>
+                    </div>
+                    <div class="duyuru-simgeler" role="group" aria-label="Hazır simgeler">
+                        <span>Hazır simgeler <small>(imlecin olduğu alana eklenir)</small></span>
+                        <div id="duyuru-simge-dugmeleri"></div>
                     </div>
                     <div class="form-group-admin" style="margin-bottom:12px;"><label>Ana Metin</label><textarea id="duyuru-icerik" placeholder="Duyurunun giriş metni..." data-nk-input="duyuruOnizlemeGuncelle"></textarea></div>
                     <div class="form-row-admin">

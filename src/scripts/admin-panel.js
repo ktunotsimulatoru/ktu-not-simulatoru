@@ -93,7 +93,7 @@ function sekmeDegistir(bolum, btn) {
     if (bolum === 'dersler') { dersFiltreFakulteDoldur(); dersleriYukle(); }
     else if (bolum === 'sorular') { sorulariYukle(); tumSorulariYukle(); nkAdminDersleriYukle(); bildirimleriYukle(); adminDuzeltmeTalepleriniYukle(); guvenlikOlaylariniYukle(); }
     else if (bolum === 'veriler') { veriFiltreFakulteDoldur(); }
-    else if (bolum === 'duyurular') { duyurulariYukle(); duyuruKutulariRenderla(); }
+    else if (bolum === 'duyurular') { duyurulariYukle(); duyuruKutulariRenderla(); duyuruSimgeDugmeleriniCiz(); }
     else if (bolum === 'anketler') { anketleriYukle(); anketSorulariRenderla(); }
     else if (bolum === 'fakulteler') { fakulteleriYukle(); bolumleriYukle(); fakulteSelectDoldur(); planBildirimleriYukle(); }
     else if (bolum === 'istatistik') { istatistikleriYukle(); platformOzetiYukle(); isletimOzetiYukle(); }
@@ -1341,6 +1341,32 @@ function escHtml(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').re
 function escAttr(s) { return escHtml(s).replace(/"/g,'&quot;'); }
 function stripHtml(s) { const d = document.createElement('div'); d.innerHTML = s || ''; return d.textContent || ''; }
 
+// Duyuru formunda klavyede olmayan işaretleri tek tıkla eklemek için. Simge, en son yazılan
+// duyuru alanında (başlık, ana metin, link metni ya da bir kutu alanı) imlecin olduğu yere girer.
+const DUYURU_SIMGELERI = ['→', '←', '↗', '↓', '▸', '•', '✓', '✗', '—', '⚠️', '📌', '🆕', '🎉', '📢', '🎓', '⏰'];
+const DUYURU_RENKLERI = ['yesil', 'turuncu', 'kirmizi', 'mor'];
+let duyuruSonAlan = null;
+// Odak olayı her tarayıcı durumunda gelmeyebildiği için tıklama ve yazma da izlenir.
+for (const olay of ['focusin', 'click', 'input']) document.addEventListener(olay, event => {
+    const el = event.target;
+    if (el?.matches?.('#bolum-duyurular .admin-form input[type="text"], #bolum-duyurular .admin-form textarea')) duyuruSonAlan = el;
+});
+function duyuruSimgeDugmeleriniCiz() {
+    const alan = document.getElementById('duyuru-simge-dugmeleri');
+    if (alan && !alan.childElementCount) alan.innerHTML = DUYURU_SIMGELERI.map((s, i) =>
+        `<button type="button" class="duyuru-simge-btn" data-nk-click="duyuruSimgeEkle" data-nk-click-arg0="#${i}" aria-label="${escAttr(s)} ekle">${s}</button>`).join('');
+}
+function duyuruSimgeEkle(index) {
+    const simge = DUYURU_SIMGELERI[index];
+    const el = duyuruSonAlan?.isConnected ? duyuruSonAlan : document.getElementById('duyuru-icerik');
+    if (!simge || !el) return;
+    const bas = el.selectionStart ?? el.value.length, son = el.selectionEnd ?? el.value.length;
+    el.value = el.value.slice(0, bas) + simge + el.value.slice(son);
+    el.focus();
+    el.setSelectionRange(bas + simge.length, bas + simge.length);
+    el.dispatchEvent(new Event('input', { bubbles: true }));   // önizleme ve kutu durumu güncellensin
+}
+
 function duyuruKutuEkle() {
     duyuruKutuState.push({ baslik: '', aciklama: '', ornek: '' });
     duyuruKutulariRenderla();
@@ -1372,7 +1398,8 @@ function duyuruIcerikOlustur() {
     const anaMetin = document.getElementById('duyuru-icerik').value.trim();
     const linkUrl = document.getElementById('duyuru-link-url').value.trim();
     const linkMetin = document.getElementById('duyuru-link-metin').value.trim();
-    let html = `<p class="duyuru-alt-metin">${escHtml(anaMetin)}`;
+    const renk = document.getElementById('duyuru-renk')?.value || '';
+    let html = `<p class="duyuru-alt-metin"${DUYURU_RENKLERI.includes(renk) ? ` data-renk="${renk}"` : ''}>${escHtml(anaMetin)}`;
     if (linkUrl) html += ` <a href="${escAttr(linkUrl)}" target="_blank" rel="noopener" class="duyuru-link">${escHtml(linkMetin || 'Detaylar →')}</a>`;
     html += `</p>`;
     duyuruKutuState.forEach(k => {
@@ -1390,9 +1417,10 @@ function duyuruIcerikOlustur() {
 function duyuruIcerikCoz(icerikHTML) {
     const div = document.createElement('div');
     div.innerHTML = icerikHTML || '';
-    let anaMetin = '', linkUrl = '', linkMetin = '';
+    let anaMetin = '', linkUrl = '', linkMetin = '', renk = '';
     const ilkP = div.querySelector('p');
     if (ilkP) {
+        if (DUYURU_RENKLERI.includes(ilkP.dataset.renk)) renk = ilkP.dataset.renk;
         const a = ilkP.querySelector('a');
         if (a) { linkUrl = a.getAttribute('href') || ''; linkMetin = a.textContent.trim(); a.remove(); }
         anaMetin = ilkP.textContent.trim();
@@ -1410,7 +1438,7 @@ function duyuruIcerikCoz(icerikHTML) {
             ornek: ornekEl ? ornekEl.textContent.replace(/^📌\s*/,'').trim() : ''
         });
     });
-    return { anaMetin, linkUrl, linkMetin, kutular };
+    return { anaMetin, linkUrl, linkMetin, kutular, renk };
 }
 
 function duyuruOnizlemeGuncelle() {
@@ -1432,7 +1460,8 @@ function duyuruOnizlemeGuncelle() {
         if (k.ornek) html += `<div class="don-ornek">📌 <em>${escHtml(k.ornek)}</em></div>`;
         html += `</div>`;
     });
-    document.getElementById('duyuru-onizleme').innerHTML = `<div class="duyuru-onizleme-kutu">${html}</div>`;
+    const renk = document.getElementById('duyuru-renk')?.value || '';
+    document.getElementById('duyuru-onizleme').innerHTML = `<div class="duyuru-onizleme-kutu${DUYURU_RENKLERI.includes(renk) ? ' don-renk-' + renk : ''}">${html}</div>`;
 }
 
 async function duyurulariYukle() {
@@ -1477,6 +1506,7 @@ function duyuruDuzenle(id) {
     document.getElementById('duyuru-icerik').value = cozulmus.anaMetin;
     document.getElementById('duyuru-link-url').value = cozulmus.linkUrl;
     document.getElementById('duyuru-link-metin').value = cozulmus.linkMetin;
+    document.getElementById('duyuru-renk').value = cozulmus.renk;
     duyuruKutuState = cozulmus.kutular;
     duyuruKutulariRenderla();
     document.getElementById('duyuru-form-baslik').textContent = '✏️ Duyuruyu Düzenle';
@@ -1493,6 +1523,7 @@ function duyuruDuzenlemeIptal() {
     document.getElementById('duyuru-icerik').value = '';
     document.getElementById('duyuru-link-url').value = '';
     document.getElementById('duyuru-link-metin').value = '';
+    document.getElementById('duyuru-renk').value = '';
     duyuruKutuState = [];
     duyuruKutulariRenderla();
     document.getElementById('duyuru-form-baslik').textContent = '➕ Yeni Duyuru Yayınla';

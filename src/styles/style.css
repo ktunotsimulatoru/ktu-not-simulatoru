@@ -359,6 +359,16 @@ html.hs-auth-bekleniyor .hesap-buton::after {
 [data-theme="dark"] .duyuru-bandi {
     background: linear-gradient(135deg, #1a3a70 0%, #0a2040 100%);
 }
+/* Duyuruya göre renk (yönetim panelinden seçilir; varsayılan mavi) */
+.duyuru-bandi.duyuru-renk-yesil { background: linear-gradient(135deg, #0f8a4f 0%, #0b6b3d 100%); }
+.duyuru-bandi.duyuru-renk-turuncu { background: linear-gradient(135deg, #c2410c 0%, #9a3412 100%); }
+.duyuru-bandi.duyuru-renk-kirmizi { background: linear-gradient(135deg, #c81e1e 0%, #991b1b 100%); }
+.duyuru-bandi.duyuru-renk-mor { background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%); }
+[data-theme="dark"] .duyuru-bandi.duyuru-renk-yesil { background: linear-gradient(135deg, #0f5c37 0%, #083520 100%); }
+[data-theme="dark"] .duyuru-bandi.duyuru-renk-turuncu { background: linear-gradient(135deg, #8a3208 0%, #55200a 100%); }
+[data-theme="dark"] .duyuru-bandi.duyuru-renk-kirmizi { background: linear-gradient(135deg, #7f1d1d 0%, #4a0d0d 100%); }
+[data-theme="dark"] .duyuru-bandi.duyuru-renk-mor { background: linear-gradient(135deg, #4c1d95 0%, #2e1065 100%); }
+.duyuru-bandi[class*="duyuru-renk-"] .duyuru-link { color: #fff; }
 /* Özet satırı — tıklanabilir */
 .duyuru-ozet {
     display: flex;

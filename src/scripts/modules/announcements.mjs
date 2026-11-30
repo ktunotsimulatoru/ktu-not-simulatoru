@@ -69,6 +69,15 @@ function dinamikDuyuruToggle(id) {
 }
 
 
+// Duyurunun rengi ayrı bir sütunda değil, panelin ürettiği içeriğin ilk paragrafında
+// (data-renk) taşınır; böylece veritabanı şeması değişmez. Yalnızca bilinen renkler kabul edilir,
+// eski ya da renksiz duyurular varsayılan mavi görünür.
+const DUYURU_RENKLERI = ['yesil', 'turuncu', 'kirmizi', 'mor'];
+function duyuruRengi(icerik) {
+    const renk = /<p class="duyuru-alt-metin" data-renk="([a-z]+)"/.exec(String(icerik ?? ''))?.[1];
+    return DUYURU_RENKLERI.includes(renk) ? renk : '';
+}
+
 async function dinamikDuyurulariYukle() {
     try {
         const ONBELLEK_ANAHTARI = 'ktuDuyurularOnbellek';
@@ -98,7 +107,7 @@ async function dinamikDuyurulariYukle() {
 
         wrapper.innerHTML = gosterilecekler.map(d => `
             <div class="duyuru-wrapper" id="dinamik-duyuru-${d.id}">
-                <div class="duyuru-bandi">
+                <div class="duyuru-bandi${duyuruRengi(d.icerik) ? ' duyuru-renk-' + duyuruRengi(d.icerik) : ''}">
                     <div class="duyuru-ozet" data-nk-click="dinamikDuyuruToggle" data-nk-click-arg0="${d.id}" role="button" tabindex="0">
                         <span class="duyuru-etiket">📢 Duyuru</span>
                         <span class="duyuru-ozet-metin">
@@ -118,4 +127,4 @@ async function dinamikDuyurulariYukle() {
         // Sessizce geç
     }
 }
-export { dinamikDuyuruKapat, dinamikDuyuruToggle, dinamikDuyurulariYukle };
+export { dinamikDuyuruKapat, dinamikDuyuruToggle, dinamikDuyurulariYukle, duyuruRengi, DUYURU_RENKLERI };
