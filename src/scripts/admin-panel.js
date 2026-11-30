@@ -97,6 +97,7 @@ function sekmeDegistir(bolum, btn) {
     else if (bolum === 'anketler') { anketleriYukle(); anketSorulariRenderla(); }
     else if (bolum === 'fakulteler') { fakulteleriYukle(); bolumleriYukle(); fakulteSelectDoldur(); }
     else if (bolum === 'istatistik') { istatistikleriYukle(); platformOzetiYukle(); isletimOzetiYukle(); }
+    else if (bolum === 'derin') derinAnalizYukle();
     else if (bolum === 'anodersler') anoDersAnalizYukle();
     else if (bolum === 'oyun') oyunIstatistikYukle();
 }
@@ -2045,6 +2046,259 @@ async function anoDersAnalizYukle() {
         document.getElementById('ano-ders-stat-kartlar').innerHTML = '';
         document.getElementById('ano-ders-tablo-icerik').innerHTML = `<div class="bos-mesaj">${mesaj}</div>`;
     }
+}
+
+// ── DERİN ANALİZ ──
+// Mevcut anonim loglardan çapraz analizler. Tüm ağır hesap tek bir RPC'de (admin_derin_analiz,
+// bkz. migrations/016) yapılır; panele yalnızca toplu özetler gelir, ham satır gelmez.
+// Önemli yorum notu: loglar kullanıcıların GİRDİĞİ notlardır — gerçek notlar ile "şunu alırsam
+// ne olur" denemeleri ayırt edilemez. Bu yüzden her grafikte örneklem sayısı (n) gösterilir.
+const DERIN_CHART_IDS = ['derinVizeDilimChart','derinFarkChart','derinFinalHistChart','derinVizeHistChart','derinAnoChart','derinBasarisizChart','derinStdChart','derinOrtStdChart'];
+const DERIN_GUN_ADLARI = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const DERIN_GUN_KISA = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+let derinIstekSayaci = 0;
+
+function derinSayi(v) { return Number(v || 0).toLocaleString('tr-TR'); }
+function derinOndalik(v, basamak = 1) {
+    return v == null || isNaN(Number(v)) ? '—' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: basamak, maximumFractionDigits: basamak });
+}
+function derinYuzde(pay, payda, basamak = 1) {
+    return Number(payda) > 0 ? derinOndalik((Number(pay || 0) / Number(payda)) * 100, basamak) : '—';
+}
+function derinKorelasyonYorumu(r) {
+    if (r == null) return 'hesaplanamadı';
+    const m = Math.abs(Number(r));
+    const guc = m < 0.2 ? 'çok zayıf' : m < 0.4 ? 'zayıf' : m < 0.6 ? 'orta' : m < 0.8 ? 'güçlü' : 'çok güçlü';
+    return `${guc}, ${Number(r) >= 0 ? 'pozitif' : 'negatif'}`;
+}
+function derinFarkEtiketi(b) {
+    if (b <= -5) return '≤ −41';
+    if (b >= 4) return '≥ +40';
+    const alt = b * 10, ust = b * 10 + 9;
+    const yaz = x => x > 0 ? `+${x}` : x < 0 ? `−${Math.abs(x)}` : '0';
+    return `${yaz(alt)}…${yaz(ust)}`;
+}
+function derinGrafikTemizle() {
+    DERIN_CHART_IDS.forEach(id => { if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; } });
+}
+function derinBarCiz(id, etiketler, veriler, renkler, ipucu, ek = {}) {
+    const tuval = document.getElementById(id);
+    if (!tuval) return;
+    const veriSetleri = [{ label: ek.etiket || 'Hesaplama', data: veriler, backgroundColor: renkler, borderRadius: ek.kose == null ? 4 : ek.kose, order: 2 }];
+    if (ek.cizgi) veriSetleri.push({ type: 'line', label: ek.cizgi.etiket, data: ek.cizgi.veri, borderColor: '#a1a1aa', borderDash: [5, 4], borderWidth: 2, pointRadius: 0, fill: false, order: 1 });
+    chartInstances[id] = new Chart(tuval, {
+        type: 'bar',
+        data: { labels: etiketler, datasets: veriSetleri },
+        options: {
+            plugins: {
+                legend: { display: !!ek.cizgi, labels: { color: '#71717a', boxWidth: 12, font: { family: 'Poppins', size: 11 } } },
+                tooltip: { callbacks: { label: ipucu } }
+            },
+            scales: {
+                x: { ticks: { color: '#71717a', maxTicksLimit: ek.xEtiketSiniri || 20, autoSkip: true }, grid: { display: false }, title: { display: !!ek.xBaslik, text: ek.xBaslik, color: '#71717a', font: { size: 11 } } },
+                y: { ticks: { color: '#71717a' }, grid: { color: '#e4e4e7' }, beginAtZero: true, max: ek.yEnBuyuk, title: { display: !!ek.yBaslik, text: ek.yBaslik, color: '#71717a', font: { size: 11 } } }
+            }
+        }
+    });
+}
+// Isı haritası hücresi: yoğunluk arka plan saydamlığıyla gösterilir; tam değer title'da.
+function derinIsiHucresi(n, enBuyuk, aciklama, sayiGoster) {
+    const oran = enBuyuk > 0 ? n / enBuyuk : 0;
+    const stil = n > 0 ? ` style="background:rgba(0,111,238,${(0.08 + oran * 0.92).toFixed(3)})"` : '';
+    return `<td${oran > 0.5 ? ' class="koyu"' : ''}${stil} title="${escAttr(aciklama)}">${sayiGoster && n > 0 ? derinSayi(n) : ''}</td>`;
+}
+function derinBosMesaj(id, mesaj) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = `<div class="bos-mesaj">${escHtml(mesaj)}</div>`;
+}
+function derinNotYaz(id, html) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html;
+}
+
+async function derinAnalizYukle() {
+    const buIstek = ++derinIstekSayaci;
+    const kartlar = document.getElementById('derin-kartlar');
+    const uyari = document.getElementById('derin-uyari');
+    if (!kartlar) return;
+    kartlar.innerHTML = '<div style="color:var(--muted);font-size:0.9em;padding:8px;">Yükleniyor...</div>';
+    uyari.innerHTML = '';
+
+    const gun = parseInt(document.getElementById('derin-aralik').value, 10) || 0;
+    let baslangic = null;
+    if (gun > 0) { const d = new Date(); d.setDate(d.getDate() - gun); baslangic = d.toISOString(); }
+
+    const { data, error } = await sb.rpc('admin_derin_analiz', { p_admin_token: adminToken(), p_baslangic: baslangic, p_bitis: null });
+    if (buIstek !== derinIstekSayaci) return;
+    if (error) {
+        if (oturumSuresiDolduMuKontrolEt(error.message)) return;
+        const eksik = ['42883', 'PGRST202'].includes(error.code);
+        const zamanAsimi = /timeout/i.test(error.message || '');
+        derinGrafikTemizle();
+        kartlar.innerHTML = '';
+        ['derin-vf-isi', 'derin-zaman-isi', 'derin-kitle', 'derin-ders-ciftleri', 'derin-dusuk-ano', 'derin-yuksek-ano',
+         'derin-vize-dilim-not', 'derin-final-hist-not', 'derin-vize-hist-not', 'derin-can-not'].forEach(id => derinNotYaz(id, ''));
+        uyari.innerHTML = `<div class="bos-mesaj">${eksik ? 'Derin Analiz için 016 migrationını Supabase SQL Editor’de çalıştırın.' : zamanAsimi ? 'Sorgu zaman aşımına uğradı; daha kısa bir tarih aralığı seçin.' : 'Derin analiz şu anda alınamadı.'}</div>`;
+        return;
+    }
+
+    const d = data || {};
+    const vf = d.vize_final || {}, nh = d.not_histogram || {}, ano = d.ano || {}, can = d.can || {}, dersler = d.dersler || {};
+    const isi = Array.isArray(d.isi_haritasi) ? d.isi_haritasi : [];
+    const kitle = Array.isArray(d.kitle) ? d.kitle : [];
+    const hatalar = d.hatalar || {};
+    const hataliBolumler = Object.keys(hatalar);
+    if (hataliBolumler.length) {
+        console.warn('[derin-analiz] Hesaplanamayan bölümler:', hatalar);
+        uyari.innerHTML = `<div class="derin-uyari-kutu">⚠️ Şu bölümler veritabanında hesaplanamadı: <strong>${escHtml(hataliBolumler.join(', '))}</strong>. Ayrıntı tarayıcı konsolunda.</div>`;
+    }
+
+    // Isı haritasından en yoğun gün/saat
+    let zirve = null, isiToplam = 0;
+    isi.forEach(([g, s, n]) => { isiToplam += Number(n); if (!zirve || Number(n) > zirve.n) zirve = { g, s, n: Number(n) }; });
+
+    // ── KARTLAR ──
+    kartlar.innerHTML = `
+        <div class="stat-karti"><div class="stat-karti-baslik">🔗 Vize–Final Korelasyonu</div>
+            <div class="stat-karti-deger">${vf.korelasyon == null ? '—' : derinOndalik(vf.korelasyon, 2)}</div>
+            <div class="stat-karti-alt">${escHtml(derinKorelasyonYorumu(vf.korelasyon))} · n = ${derinSayi(vf.n)}</div></div>
+        <div class="stat-karti"><div class="stat-karti-baslik">↕️ Ort. Final − Vize</div>
+            <div class="stat-karti-deger" style="color:${Number(vf.ort_fark) < 0 ? 'var(--red)' : 'var(--green)'}">${vf.ort_fark == null ? '—' : (Number(vf.ort_fark) > 0 ? '+' : '') + derinOndalik(vf.ort_fark, 1)}</div>
+            <div class="stat-karti-alt">Finali vizeden yüksek: %${derinYuzde(vf.final_yuksek, vf.n, 0)} · düşük: %${derinYuzde(vf.final_dusuk, vf.n, 0)}</div></div>
+        <div class="stat-karti"><div class="stat-karti-baslik">🎯 5'in Katı Final Girişi</div>
+            <div class="stat-karti-deger" style="color:var(--orange)">%${derinYuzde(nh.bes_kat, nh.n, 1)}</div>
+            <div class="stat-karti-alt">Rastgele olsaydı ≈ %20,8 · 10'un katı: %${derinYuzde(nh.on_kat, nh.n, 1)}</div>
+            <div class="stat-karti-alt">İlk hesaplamada %${derinYuzde(nh.ilk_bes_kat, nh.ilk_n, 1)} · tekrarlarda %${derinYuzde(nh.tekrar_bes_kat, nh.tekrar_n, 1)}</div></div>
+        <div class="stat-karti"><div class="stat-karti-baslik">🎓 Medyan ANO</div>
+            <div class="stat-karti-deger" style="color:var(--purple)">${derinOndalik(ano.p50, 2)}</div>
+            <div class="stat-karti-alt">Ort. ${derinOndalik(ano.ort, 2)} · std ${derinOndalik(ano.std, 2)} · n = ${derinSayi(ano.n)}</div></div>
+        <div class="stat-karti"><div class="stat-karti-baslik">🏅 ANO ≥ 3,00</div>
+            <div class="stat-karti-deger" style="color:var(--green)">%${derinYuzde(ano.ust_3, ano.n, 1)}</div>
+            <div class="stat-karti-alt">≥ 3,50: %${derinYuzde(ano.ust_3_5, ano.n, 1)} · &lt; 2,00: %${derinYuzde(ano.alt_2, ano.n, 1)}</div></div>
+        <div class="stat-karti"><div class="stat-karti-baslik">📐 ANO Yüzdelikleri</div>
+            <div class="stat-karti-deger" style="font-size:1.05em">${derinOndalik(ano.p25, 2)} – ${derinOndalik(ano.p75, 2)}</div>
+            <div class="stat-karti-alt">Orta %50'nin aralığı · P10 ${derinOndalik(ano.p10, 2)} · P90 ${derinOndalik(ano.p90, 2)}</div>
+            <div class="stat-karti-alt">Ort. ${derinOndalik(ano.ort_ders, 1)} ders · ${derinOndalik(ano.ort_kredi, 1)} kredi</div></div>
+        <div class="stat-karti"><div class="stat-karti-baslik">🔔 Medyan Std. Sapma</div>
+            <div class="stat-karti-deger">${derinOndalik(can.medyan_std, 1)}</div>
+            <div class="stat-karti-alt">Medyan sınıf ort. ${derinOndalik(can.medyan_ortalama, 1)} · n = ${derinSayi(can.n)}</div></div>
+        <div class="stat-karti"><div class="stat-karti-baslik">🕐 En Yoğun Zaman</div>
+            <div class="stat-karti-deger" style="font-size:1.05em">${zirve ? `${DERIN_GUN_ADLARI[zirve.g]} ${String(zirve.s).padStart(2, '0')}:00` : '—'}</div>
+            <div class="stat-karti-alt">${zirve ? `${derinSayi(zirve.n)} hesaplama · tümünün %${derinYuzde(zirve.n, isiToplam, 1)}'i` : 'Kayıt yok'}</div></div>`;
+
+    derinGrafikTemizle();
+
+    // ── 1. Vize dilimine göre ortalama final ──
+    const dilimler = Array.isArray(vf.dilimler) ? vf.dilimler : [];
+    const dilimEtiket = Array.from({ length: 10 }, (_, i) => i === 9 ? '90–100' : `${i * 10}–${i * 10 + 9}`);
+    const dilimHarita = {}; dilimler.forEach(x => { dilimHarita[x.dilim] = x; });
+    derinBarCiz('derinVizeDilimChart', dilimEtiket,
+        dilimEtiket.map((_, i) => dilimHarita[i] ? Number(dilimHarita[i].ort_final) : null), '#006FEE',
+        i => i.dataset.type === 'line' ? ` Final = vize olsaydı: ${i.raw}` : ` Ort. final: ${derinOndalik(i.raw, 1)} (n = ${derinSayi(dilimHarita[i.dataIndex]?.n)})`,
+        { etiket: 'Ort. final', yEnBuyuk: 100, xBaslik: 'Vize notu dilimi', yBaslik: 'Ortalama final',
+          cizgi: { etiket: 'Final = vize çizgisi', veri: dilimEtiket.map((_, i) => i === 9 ? 95 : i * 10 + 4.5) } });
+    derinNotYaz('derin-vize-dilim-not', vf.egim == null ? '' :
+        `Doğrusal eğilim: <strong>final ≈ ${derinOndalik(vf.sabit, 1)} + ${derinOndalik(vf.egim, 2)} × vize</strong>. Eğim 1'den küçükse düşük vizeliler finalde yükseliyor, yüksek vizeliler düşüyor demektir (ortalamaya dönüş).`);
+
+    // ── 2. Final − vize farkı ──
+    const farkBantlar = Array.from({ length: 10 }, (_, i) => i - 5);
+    const fark = vf.fark || {};
+    derinBarCiz('derinFarkChart', farkBantlar.map(derinFarkEtiketi), farkBantlar.map(b => Number(fark[b] || 0)),
+        farkBantlar.map(b => b < 0 ? '#f31260' : '#17c964'),
+        i => ` ${derinSayi(i.raw)} hesaplama (%${derinYuzde(i.raw, vf.n, 1)})`, { xBaslik: 'Final − vize (puan)' });
+
+    // ── 3–4. Not histogramları (yuvarlak sayı yanlılığı) ──
+    const notlar = Array.from({ length: 101 }, (_, i) => i);
+    const notRenk = notlar.map(n => n % 10 === 0 ? '#f5a524' : n % 5 === 0 ? '#7828c8' : 'rgba(0,111,238,0.55)');
+    const finalDagilim = nh.final_dagilim || {}, vizeDagilim = nh.vize_dagilim || {};
+    derinBarCiz('derinFinalHistChart', notlar, notlar.map(n => Number(finalDagilim[n] || 0)), notRenk,
+        i => ` Final ${i.label}: ${derinSayi(i.raw)} giriş (%${derinYuzde(i.raw, nh.n, 2)})`, { kose: 1, xEtiketSiniri: 21, xBaslik: 'Girilen final notu' });
+    derinBarCiz('derinVizeHistChart', notlar, notlar.map(n => Number(vizeDagilim[n] || 0)), notRenk,
+        i => ` Vize ${i.label}: ${derinSayi(i.raw)} giriş (%${derinYuzde(i.raw, nh.vize_n, 2)})`, { kose: 1, xEtiketSiniri: 21, xBaslik: 'Girilen vize notu' });
+    const enCokFinal = Object.entries(finalDagilim).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, s]) => `${n} (${derinSayi(s)})`).join(', ');
+    derinNotYaz('derin-final-hist-not', `<span class="derin-renk" style="background:#f5a524"></span>10'un katı <span class="derin-renk" style="background:#7828c8"></span>5'in katı. ${enCokFinal ? `En çok girilen finaller: <strong>${escHtml(enCokFinal)}</strong>. ` : ''}Yuvarlak sayılardaki sivri tepeler "şunu alırsam" denemelerinin izidir.`);
+    derinNotYaz('derin-vize-hist-not', `Vizede 5'in katı oranı: <strong>%${derinYuzde(nh.vize_bes_kat, nh.vize_n, 1)}</strong>. Vize çoğunlukla bilinen gerçek not olduğundan bu oranın finaldekinden düşük çıkması beklenir.`);
+
+    // ── 5. ANO dağılımı ──
+    const anoBantlar = Array.from({ length: 16 }, (_, i) => i);
+    const anoDagilim = ano.dagilim || {};
+    derinBarCiz('derinAnoChart', anoBantlar.map(b => derinOndalik(b * 0.25, 2)), anoBantlar.map(b => Number(anoDagilim[b] || 0)),
+        anoBantlar.map(b => b < 8 ? '#f31260' : b < 12 ? '#f5a524' : b < 14 ? '#006FEE' : '#17c964'),
+        i => ` ${derinOndalik(i.dataIndex * 0.25, 2)}–${derinOndalik((i.dataIndex + 1) * 0.25, 2)}: ${derinSayi(i.raw)} hesaplama (%${derinYuzde(i.raw, ano.n, 1)})`,
+        { xBaslik: 'ANO (0,25\'lik bandın alt sınırı)' });
+
+    // ── 6. Başarısız ders sayısına göre ANO ──
+    const basarisiz = Array.isArray(ano.basarisiz) ? ano.basarisiz : [];
+    derinBarCiz('derinBasarisizChart', basarisiz.map(x => Number(x.adet) >= 3 ? '3+' : String(x.adet)), basarisiz.map(x => Number(x.ort_ano)), '#7828c8',
+        i => ` Ort. ANO: ${derinOndalik(i.raw, 2)} (n = ${derinSayi(basarisiz[i.dataIndex]?.n)})`,
+        { etiket: 'Ort. ANO', yEnBuyuk: 4, xBaslik: 'Başarısız ders sayısı', yBaslik: 'Ortalama ANO' });
+
+    // ── 7–8. Çan sertliği ──
+    const stdBantlar = can.std_bantlar || {};
+    const stdEtiket = ['0–5', '5–10', '10–15', '15–20', '20–25', '25+'];
+    derinBarCiz('derinStdChart', stdEtiket, stdEtiket.map((_, i) => Number(stdBantlar[i] || 0)), '#006FEE',
+        i => ` ${derinSayi(i.raw)} hesaplama (%${derinYuzde(i.raw, can.n, 1)})`, { xBaslik: 'Girilen standart sapma' });
+    const ortStd = Array.isArray(can.ortalamaya_gore_std) ? can.ortalamaya_gore_std : [];
+    const ortStdHarita = {}; ortStd.forEach(x => { ortStdHarita[x.dilim] = x; });
+    derinBarCiz('derinOrtStdChart', dilimEtiket, dilimEtiket.map((_, i) => ortStdHarita[i] ? Number(ortStdHarita[i].ort_std) : null), '#17c964',
+        i => ` Ort. std: ${derinOndalik(i.raw, 1)} (n = ${derinSayi(ortStdHarita[i.dataIndex]?.n)})`,
+        { etiket: 'Ort. std', xBaslik: 'Sınıf ortalaması dilimi', yBaslik: 'Ortalama std. sapma' });
+    derinNotYaz('derin-can-not', can.korelasyon == null ? '' :
+        `Sınıf ortalaması ile standart sapma arasındaki korelasyon: <strong>${derinOndalik(can.korelasyon, 2)}</strong> (${escHtml(derinKorelasyonYorumu(can.korelasyon))}). Standart sapma küçüldükçe çan sertleşir: ortalamadan birkaç puan sapma bile harfi değiştirir.`);
+
+    // ── Vize × final ısı haritası ──
+    const vfIsi = Array.isArray(vf.isi) ? vf.isi : [];
+    if (!vfIsi.length) derinBosMesaj('derin-vf-isi', 'Bu aralıkta vize ve finali birlikte girilmiş hesaplama yok.');
+    else {
+        const izgara = Array.from({ length: 10 }, () => Array(10).fill(0));
+        let enBuyuk = 0;
+        vfIsi.forEach(([v, f, n]) => { if (izgara[f] && v >= 0 && v < 10) { izgara[f][v] = Number(n); enBuyuk = Math.max(enBuyuk, Number(n)); } });
+        let html = '<table class="derin-isi"><tbody>';
+        for (let f = 9; f >= 0; f--) {
+            html += `<tr><th scope="row">${dilimEtiket[f]}</th>${izgara[f].map((n, v) => derinIsiHucresi(n, enBuyuk, `Vize ${dilimEtiket[v]}, final ${dilimEtiket[f]}: ${derinSayi(n)} hesaplama`, true)).join('')}</tr>`;
+        }
+        html += `<tr><th></th>${dilimEtiket.map(e => `<th scope="col">${e}</th>`).join('')}</tr></tbody></table>`;
+        document.getElementById('derin-vf-isi').innerHTML = html;
+    }
+
+    // ── Gün × saat ısı haritası ──
+    if (!isi.length) derinBosMesaj('derin-zaman-isi', 'Bu aralıkta hesaplama kaydı yok.');
+    else {
+        const izgara = Array.from({ length: 7 }, () => Array(24).fill(0));
+        isi.forEach(([g, s, n]) => { if (izgara[g] && s >= 0 && s < 24) izgara[g][s] = Number(n); });
+        const enBuyuk = zirve ? zirve.n : 0;
+        const gunSirasi = [1, 2, 3, 4, 5, 6, 0]; // Pazartesi'den başlat
+        let html = `<table class="derin-isi derin-isi-zaman"><thead><tr><th></th>${Array.from({ length: 24 }, (_, s) => `<th scope="col">${s}</th>`).join('')}</tr></thead><tbody>`;
+        gunSirasi.forEach(g => {
+            html += `<tr><th scope="row">${DERIN_GUN_KISA[g]}</th>${izgara[g].map((n, s) => derinIsiHucresi(n, enBuyuk, `${DERIN_GUN_ADLARI[g]} ${String(s).padStart(2, '0')}:00–${String(s).padStart(2, '0')}:59 — ${derinSayi(n)} hesaplama`, false)).join('')}</tr>`;
+        });
+        document.getElementById('derin-zaman-isi').innerHTML = html + '</tbody></table>';
+    }
+
+    // ── Mobil / masaüstü karşılaştırması ──
+    if (!kitle.length) derinBosMesaj('derin-kitle', 'Bu aralıkta cihaz bilgisi olan kayıt yok.');
+    else {
+        const sirali = [...kitle].sort((a, b) => Number(b.mobil) - Number(a.mobil));
+        document.getElementById('derin-kitle').innerHTML = `<table><thead><tr><th>Cihaz</th><th>Hesaplama</th><th>Sekme payı (Harf · Gerekli · Senaryo · ANO)</th><th>Ort. vize</th><th>Ort. final</th><th>FF oranı</th><th>AA oranı</th><th>Ort. ANO</th><th>Oturum başı tekrar</th><th>Medyan süre</th></tr></thead><tbody>${sirali.map(k => `<tr>
+            <td><strong>${k.mobil ? '📱 Mobil' : '🖥️ Masaüstü'}</strong></td>
+            <td>${derinSayi(k.n)}</td>
+            <td>%${derinYuzde(k.harf_n, k.n, 0)} · %${derinYuzde(k.gerekli_n, k.n, 0)} · %${derinYuzde(k.senaryo_n, k.n, 0)} · %${derinYuzde(k.ano_n, k.n, 0)}</td>
+            <td>${derinOndalik(k.ort_vize, 1)}</td><td>${derinOndalik(k.ort_final, 1)}</td>
+            <td>%${derinYuzde(k.ff, k.harfli, 1)}</td><td>%${derinYuzde(k.aa, k.harfli, 1)}</td>
+            <td>${derinOndalik(k.ort_ano, 2)}</td><td>${derinOndalik(k.ort_tekrar, 2)}</td>
+            <td>${k.medyan_sure == null ? '—' : derinSayi(k.medyan_sure) + ' sn'}</td></tr>`).join('')}</tbody></table>`;
+    }
+
+    // ── Dersler ──
+    const ciftler = Array.isArray(dersler.ciftler) ? dersler.ciftler : [];
+    document.getElementById('derin-ders-ciftleri').innerHTML = ciftler.length
+        ? `<table><thead><tr><th>Ders</th><th>Birlikte girildiği ders</th><th>Hesaplama</th></tr></thead><tbody>${ciftler.map(c => `<tr><td>${escHtml(c.a)}</td><td>${escHtml(c.b)}</td><td>${derinSayi(c.n)}</td></tr>`).join('')}</tbody></table>`
+        : '<div class="bos-mesaj">En az 3 hesaplamada birlikte girilen ders çifti yok.</div>';
+    const dersTablosu = liste => liste.length
+        ? `<table><thead><tr><th>Ders</th><th>Ort. ANO</th><th>Hesaplama</th></tr></thead><tbody>${liste.map(x => `<tr><td>${escHtml(x.ders)}</td><td><strong>${derinOndalik(x.ort_ano, 2)}</strong></td><td>${derinSayi(x.n)}</td></tr>`).join('')}</tbody></table>`
+        : '<div class="bos-mesaj">En az 3 hesaplamada görülen ders yok.</div>';
+    document.getElementById('derin-dusuk-ano').innerHTML = dersTablosu(Array.isArray(dersler.dusuk_ano_dersleri) ? dersler.dusuk_ano_dersleri : []);
+    document.getElementById('derin-yuksek-ano').innerHTML = dersTablosu(Array.isArray(dersler.yuksek_ano_dersleri) ? dersler.yuksek_ano_dersleri : []);
 }
 
 // ── NOT YAKALA (OYUN) İSTATİSTİKLERİ ──

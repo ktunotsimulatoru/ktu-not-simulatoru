@@ -38,6 +38,7 @@
     </div>
     <div class="admin-nav">
         <button class="nav-btn aktif" data-nk-click="sekmeDegistir" data-nk-click-arg0="istatistik" data-nk-click-arg1="@this">📊 İstatistikler</button>
+        <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="derin" data-nk-click-arg1="@this">🔬 Derin Analiz</button>
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="dersler" data-nk-click-arg1="@this">📚 Ders Yönetimi <span id="onay-badge" class="nav-badge" style="display:none"></span></button>
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="sorular" data-nk-click-arg1="@this">🗃️ Not Kutusu Onayları <span id="soru-onay-badge" class="nav-badge" style="display:none"></span></button>
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="veriler" data-nk-click-arg1="@this">🗂️ Paylaşılan Veriler</button>
@@ -371,6 +372,59 @@
                         </div>
                         <div id="bolum-tablo-icerik"><div class="yukleniyor">Yükleniyor...</div></div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DERİN ANALİZ -->
+        <div id="bolum-derin" class="panel-bolum">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+                <div class="bolum-baslik" style="margin-bottom:0;">🔬 Derin Analiz</div>
+                <div class="filtre-bar" style="margin-bottom:0;">
+                    <span class="filtre-etiket">Tarih Aralığı:</span>
+                    <select class="filtre-select" id="derin-aralik" data-nk-change="derinAnalizYukle">
+                        <option value="7">Son 7 Gün</option>
+                        <option value="30">Son 30 Gün</option>
+                        <option value="90">Son 90 Gün</option>
+                        <option value="365">Son 1 Yıl</option>
+                        <option value="0" selected>Tüm Zamanlar</option>
+                    </select>
+                    <button class="btn btn-gri" data-nk-click="derinAnalizYukle">↻ Yenile</button>
+                </div>
+            </div>
+            <p class="derin-not" style="margin:0 0 16px;">Bu sayfa kullanıcıların <strong>girdiği</strong> notlardan üretilir; gerçek notlar ile "şunu alırsam ne olur" denemeleri birbirinden ayrılamaz. Küçük örneklemlerde (düşük n) sonuçlara temkinli yaklaşın.</p>
+            <div id="derin-uyari"></div>
+            <div class="stat-karti-grid" id="derin-kartlar">
+                <div class="stat-karti"><div class="stat-karti-baslik">Yükleniyor...</div></div>
+            </div>
+            <div class="grafik-grid">
+                <div class="grafik-wrapper"><div class="grafik-baslik">📈 Vize Dilimine Göre Ortalama Final</div><canvas id="derinVizeDilimChart" height="200"></canvas><p class="derin-not" id="derin-vize-dilim-not"></p></div>
+                <div class="grafik-wrapper"><div class="grafik-baslik">↕️ Final − Vize Farkı Dağılımı</div><canvas id="derinFarkChart" height="200"></canvas><p class="derin-not">Kırmızı: final vizeden düşük. Yeşil: final vizeye eşit ya da yüksek.</p></div>
+                <div class="grafik-wrapper derin-genis"><div class="grafik-baslik">🟦 Vize × Final Isı Haritası</div><div class="derin-kaydir" id="derin-vf-isi"><div class="yukleniyor">Yükleniyor...</div></div><p class="derin-not">Yatay eksen vize, dikey eksen final dilimi. Köşegenin üstü finalde yükselenler, altı düşenlerdir.</p></div>
+                <div class="grafik-wrapper derin-genis"><div class="grafik-baslik">🎯 Girilen Final Notları (0–100)</div><canvas id="derinFinalHistChart" height="110"></canvas><p class="derin-not" id="derin-final-hist-not"></p></div>
+                <div class="grafik-wrapper derin-genis"><div class="grafik-baslik">📝 Girilen Vize Notları (0–100)</div><canvas id="derinVizeHistChart" height="110"></canvas><p class="derin-not" id="derin-vize-hist-not"></p></div>
+                <div class="grafik-wrapper"><div class="grafik-baslik">🎓 ANO Dağılımı</div><canvas id="derinAnoChart" height="200"></canvas><p class="derin-not">Kırmızı: 2,00 altı. Turuncu: 2,00–3,00. Mavi: 3,00–3,50. Yeşil: 3,50 ve üzeri.</p></div>
+                <div class="grafik-wrapper"><div class="grafik-baslik">❌ Başarısız Ders Sayısına Göre ANO</div><canvas id="derinBasarisizChart" height="200"></canvas></div>
+                <div class="grafik-wrapper"><div class="grafik-baslik">🔔 Standart Sapma Dağılımı</div><canvas id="derinStdChart" height="200"></canvas></div>
+                <div class="grafik-wrapper"><div class="grafik-baslik">🔔 Sınıf Ortalamasına Göre Std. Sapma</div><canvas id="derinOrtStdChart" height="200"></canvas><p class="derin-not" id="derin-can-not"></p></div>
+                <div class="grafik-wrapper derin-genis"><div class="grafik-baslik">🗓️ Gün × Saat Yoğunluk Haritası</div><div class="derin-kaydir" id="derin-zaman-isi"><div class="yukleniyor">Yükleniyor...</div></div><p class="derin-not">Türkiye saatiyle. Koyu hücre daha çok hesaplama demektir; tam sayı için hücrenin üzerine gelin.</p></div>
+            </div>
+            <div class="admin-tablo-wrapper">
+                <div class="admin-tablo-baslik"><span>📱 Mobil ve Masaüstü Karşılaştırması</span></div>
+                <div id="derin-kitle"><div class="yukleniyor">Yükleniyor...</div></div>
+            </div>
+            <div class="admin-tablo-wrapper">
+                <div class="admin-tablo-baslik"><span>🤝 Aynı ANO Hesaplamasında Birlikte Girilen Dersler (İlk 15)</span></div>
+                <div id="derin-ders-ciftleri"><div class="yukleniyor">Yükleniyor...</div></div>
+            </div>
+            <div class="bolum-grid">
+                <div class="admin-tablo-wrapper">
+                    <div class="admin-tablo-baslik"><span>📉 Girildiği Hesaplamalarda ANO'su En Düşük Dersler</span></div>
+                    <div id="derin-dusuk-ano"><div class="yukleniyor">Yükleniyor...</div></div>
+                </div>
+                <div class="admin-tablo-wrapper">
+                    <div class="admin-tablo-baslik"><span>📈 Girildiği Hesaplamalarda ANO'su En Yüksek Dersler</span></div>
+                    <div id="derin-yuksek-ano"><div class="yukleniyor">Yükleniyor...</div></div>
                 </div>
             </div>
         </div>

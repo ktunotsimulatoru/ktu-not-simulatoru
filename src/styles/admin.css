@@ -158,6 +158,22 @@
         .duyuru-onizleme-kutu .don-kutu-baslik { font-weight: 700; font-size: 0.93em; margin-bottom: 6px; }
         .duyuru-onizleme-kutu .don-ornek { background: rgba(0,0,0,0.18); border-radius: 4px; padding: 6px 10px; font-size: 0.9em; margin-top: 6px; color: rgba(255,255,255,0.88); }
 
+        /* Derin Analiz */
+        .derin-genis { grid-column: 1 / -1; }
+        .derin-kaydir { overflow-x: auto; }
+        .derin-not { font-size: 0.78em; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+        .derin-renk { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 4px 0 6px; vertical-align: middle; }
+        .derin-renk:first-child { margin-left: 0; }
+        .derin-uyari-kutu { background: rgba(245,165,36,0.16); color: #92600b; border: 1px solid var(--orange); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 0.85em; margin-bottom: 14px; }
+        .derin-isi { width: 100%; min-width: 520px; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-size: 0.72em; }
+        .derin-isi th { font-weight: 600; color: var(--muted); padding: 2px; text-align: center; white-space: nowrap; }
+        .derin-isi th[scope="row"] { width: 52px; text-align: right; padding-right: 6px; }
+        .derin-isi td { height: 26px; text-align: center; border-radius: 4px; background: var(--surface2); color: var(--text); }
+        .derin-isi td.koyu { color: #fff; }
+        .derin-isi-zaman { min-width: 640px; }
+        #derin-dusuk-ano table, #derin-yuksek-ano table { min-width: 0; }
+        .derin-isi-zaman th[scope="row"] { width: 34px; }
+
         @media (max-width: 700px) {
             .grafik-grid, .bolum-grid { grid-template-columns: 1fr; }
             .admin-icerik { padding: 14px 12px; }
