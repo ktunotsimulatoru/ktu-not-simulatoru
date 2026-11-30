@@ -1394,13 +1394,21 @@ function duyuruKutulariRenderla() {
     duyuruOnizlemeGuncelle();
 }
 
+function duyuruLinkSiteIciMi(url) {
+    try {
+        const adres = new URL(url, 'https://www.ktunotsimulatoru.com/');
+        return /^https?:$/.test(adres.protocol) && /(^|\.)ktunotsimulatoru\.com$/i.test(adres.hostname);
+    } catch { return false; }
+}
+
 function duyuruIcerikOlustur() {
     const anaMetin = document.getElementById('duyuru-icerik').value.trim();
     const linkUrl = document.getElementById('duyuru-link-url').value.trim();
     const linkMetin = document.getElementById('duyuru-link-metin').value.trim();
     const renk = document.getElementById('duyuru-renk')?.value || '';
     let html = `<p class="duyuru-alt-metin"${DUYURU_RENKLERI.includes(renk) ? ` data-renk="${renk}"` : ''}>${escHtml(anaMetin)}`;
-    if (linkUrl) html += ` <a href="${escAttr(linkUrl)}" target="_blank" rel="noopener" class="duyuru-link">${escHtml(linkMetin || 'Detaylar →')}</a>`;
+    // Site içi link (ör. gano-hesaplama.html) yeni sekme açmaz; sitede sekme geçişi olarak çalışır.
+    if (linkUrl) html += ` <a href="${escAttr(linkUrl)}"${duyuruLinkSiteIciMi(linkUrl) ? '' : ' target="_blank" rel="noopener"'} class="duyuru-link">${escHtml(linkMetin || 'Detaylar →')}</a>`;
     html += `</p>`;
     duyuruKutuState.forEach(k => {
         if (!k.baslik && !k.aciklama && !k.ornek) return;

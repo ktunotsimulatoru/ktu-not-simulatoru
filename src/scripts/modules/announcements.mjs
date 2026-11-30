@@ -78,6 +78,37 @@ function duyuruRengi(icerik) {
     return DUYURU_RENKLERI.includes(renk) ? renk : '';
 }
 
+// Duyurudaki link sitenin kendi sayfasına gidiyorsa hedef dosya adını (ör. "gano-hesaplama.html"),
+// başka bir siteye gidiyorsa null döndürür. Panelde tam adres de yazılabildiği için
+// ktunotsimulatoru.com alan adı da (www'li ya da www'siz) site içi sayılır.
+function duyuruIcLinkDosyasi(href, konum) {
+    let adres;
+    try { adres = new URL(String(href ?? ''), konum); } catch { return null; }
+    if (!/^https?:$/.test(adres.protocol)) return null;
+    const siteIci = adres.origin === new URL(konum).origin || /(^|\.)ktunotsimulatoru\.com$/i.test(adres.hostname);
+    if (!siteIci) return null;
+    const dosya = adres.pathname.split('/').pop() || 'index.html';
+    return /^[a-z0-9-]+\.html$/i.test(dosya) ? dosya : null;
+}
+
+// Site içi duyuru linki yeni sekme açmaz: hedef, bu sayfadaki hesaplama sekmelerinden biriyse
+// o sekmeye geçilir; değilse aynı sekmede o sayfaya gidilir. Eski duyuruların içeriğinde kalan
+// target="_blank" de böylece site içi linklerde etkisiz kalır.
+document.addEventListener('click', event => {
+    const link = event.target.closest?.('.duyuru-detay-icerik a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const dosya = duyuruIcLinkDosyasi(link.getAttribute('href'), location.href);
+    if (!dosya) return;
+    event.preventDefault();
+    const sekme = [...document.querySelectorAll('a.tab-button[href]')].find(a => a.getAttribute('href') === dosya);
+    if (sekme) {
+        sekme.click();
+        sekme.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+        location.assign(dosya);
+    }
+});
+
 async function dinamikDuyurulariYukle() {
     try {
         const ONBELLEK_ANAHTARI = 'ktuDuyurularOnbellek';
@@ -127,4 +158,4 @@ async function dinamikDuyurulariYukle() {
         // Sessizce geç
     }
 }
-export { dinamikDuyuruKapat, dinamikDuyuruToggle, dinamikDuyurulariYukle, duyuruRengi, DUYURU_RENKLERI };
+export { dinamikDuyuruKapat, dinamikDuyuruToggle, dinamikDuyurulariYukle, duyuruRengi, DUYURU_RENKLERI, duyuruIcLinkDosyasi };
