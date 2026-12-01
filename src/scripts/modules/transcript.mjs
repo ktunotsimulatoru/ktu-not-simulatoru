@@ -163,7 +163,7 @@ function donemHtml(donem, index) {
             <button type="button" class="tr-donem-sil" data-nk-click="trDonemSil" data-nk-click-arg0="#${donem.id}">Yarıyılı sil</button>
         </header>
         <div class="tr-sutun-baslik" aria-hidden="true"><span>Ders adı</span><span>Kredi</span><span>Harf notu</span><span>Durum</span><span></span></div>
-        <div class="tr-dersler">${donem.dersler.map(dersSatiriHtml).join('')}</div>
+        <div class="tr-dersler">${donem.dersler.length ? donem.dersler.map(dersSatiriHtml).join('') : '<p class="tr-bos-sonuc tr-bos-donem">Bu yarıyılda henüz ders yok. "Ders ekle" ile kalan derslerini ya da yeni bir dersi ekle.</p>'}</div>
         <div class="tr-donem-eylem">
             <button type="button" class="gano-ders-ekle-btn" id="tr-ekle-btn-${donem.id}" aria-expanded="false" aria-controls="tr-ekle-menu-${donem.id}" data-nk-click="trDersEkleTikla" data-nk-click-arg0="#${donem.id}">+ Ders ekle</button>
         </div>
@@ -308,16 +308,29 @@ function trDersEkle(donemId, veri) {
 
 // "Ders ekle": önceki yarıyıllardan kalınan ya da hiç alınmamış ders varsa bunları ve
 // "yeni boş ders" seçeneğini listeleyen bir menü açar; yoksa doğrudan boş satır ekler.
+const yariyilAdi = sira => `${sira}. Yarıyıl (${sira % 2 ? 'Güz' : 'Bahar'})`;
+
+// Dersleri geldikleri yarıyıla göre gruplar; her öğe özgün dizinini (i) taşır, çünkü seçim
+// o dizinle yapılır.
+function yariyilaGoreGrupla(ogeler) {
+    const gruplar = new Map();
+    ogeler.forEach((o, i) => { if (!gruplar.has(o.donemSira)) gruplar.set(o.donemSira, []); gruplar.get(o.donemSira).push({ o, i }); });
+    return [...gruplar].sort((a, b) => a[0] - b[0]);
+}
+
 function ekleMenuHtml(donemId) {
     const ogeler = eklenebilirler.get(donemId) ?? [];
     const yukseltme = yukseltilebilirler.get(donemId) ?? [];
     let html = `<button type="button" class="tr-ekle-oge tr-ekle-bos" data-nk-click="trDersEkle" data-nk-click-arg0="#${donemId}"><strong>Yeni boş ders</strong><span>Listede olmayan bir dersi elle gir</span></button>`;
-    if (ogeler.length) html += `<div class="tr-ekle-menu-baslik">Kalan ve alınmamış dersler</div>` + ogeler.map((o, i) =>
-        `<button type="button" class="tr-ekle-oge" data-nk-click="trKalanEkle" data-nk-click-arg0="#${donemId}" data-nk-click-arg1="#${i}"><strong>${escHtml(o.ad)}</strong><span>${o.kredi ? krediYaz(o.kredi) + ' kredi · ' : ''}${o.neden === 'kaldi' ? o.not + ' ile kalındı' : 'alınmadı'} · ${o.donemSira}. yarıyıl</span></button>`).join('');
-    // Geçilen dersler çok olabildiği için düğme yerine açılır listede sunulur.
+    // Kalan dersler hangi yarıyıldan geldiğine göre ayrı başlıklar altında listelenir ki aynı
+    // adlı ya da benzer dersler karışmasın; her satırda durum (kaldı / alınmadı) rozetle yazar.
+    if (ogeler.length) html += `<div class="tr-ekle-menu-baslik">Kalan ve alınmamış derslerin</div>` + yariyilaGoreGrupla(ogeler).map(([sira, grup]) =>
+        `<div class="tr-ekle-grup" role="group" aria-label="${yariyilAdi(sira)}"><div class="tr-ekle-grup-baslik">${yariyilAdi(sira)}</div>${grup.map(({ o, i }) =>
+            `<button type="button" class="tr-ekle-oge tr-ekle-kalan" data-nk-click="trKalanEkle" data-nk-click-arg0="#${donemId}" data-nk-click-arg1="#${i}"><span class="tr-ekle-rozet tr-ekle-rozet-${o.neden === 'kaldi' ? 'kaldi' : 'alinmadi'}">${o.neden === 'kaldi' ? escHtml(o.not) : 'Almadın'}</span><span class="tr-ekle-metin"><strong>${escHtml(o.ad)}</strong><span>${o.neden === 'kaldi' ? `${sira}. yarıyılda ${escHtml(o.not)} ile kaldın` : `${sira}. yarıyılda almadın`}${o.kredi ? ' · ' + krediYaz(o.kredi) + ' kredi' : ''}</span></span></button>`).join('')}</div>`).join('');
+    // Geçilen dersler çok olabildiği için düğme yerine, yarıyıllara ayrılmış açılır listede sunulur.
     if (yukseltme.length) html += `<label class="tr-ekle-menu-baslik" for="tr-yukselt-${donemId}">Not yükseltmek için geçtiğin bir dersi tekrar al</label>
-        <select class="tr-yukselt-sec" id="tr-yukselt-${donemId}" data-donem="${donemId}" data-nk-change="trYukseltmeEkle" data-nk-change-arg0="@this"><option value="">-- Ders seç --</option>${yukseltme.map((o, i) =>
-            `<option value="${i}">${escHtml(o.ad)} · ${o.not} · ${o.donemSira}. yarıyıl</option>`).join('')}</select>`;
+        <select class="tr-yukselt-sec" id="tr-yukselt-${donemId}" data-donem="${donemId}" data-nk-change="trYukseltmeEkle" data-nk-change-arg0="@this"><option value="">-- Ders seç --</option>${yariyilaGoreGrupla(yukseltme).map(([sira, grup]) =>
+            `<optgroup label="${yariyilAdi(sira)}">${grup.map(({ o, i }) => `<option value="${i}">${escHtml(o.ad)} · ${o.not}</option>`).join('')}</optgroup>`).join('')}</select>`;
     return html;
 }
 
@@ -331,10 +344,16 @@ function trDersEkleTikla(donemId) {
     const menu = document.getElementById(`tr-ekle-menu-${donemId}`);
     if (!((eklenebilirler.get(donemId) ?? []).length + (yukseltilebilirler.get(donemId) ?? []).length) || !menu) { trDersEkle(donemId); return; }
     if (!menu.hidden) { ekleMenuKapat(donemId); return; }
+    ekleMenuAc(donemId, { odakla: true });
+}
+
+function ekleMenuAc(donemId, { odakla = false } = {}) {
+    const menu = document.getElementById(`tr-ekle-menu-${donemId}`);
+    if (!menu) return;
     menu.innerHTML = ekleMenuHtml(donemId);
     menu.hidden = false;
     document.getElementById(`tr-ekle-btn-${donemId}`)?.setAttribute('aria-expanded', 'true');
-    menu.querySelector('button')?.focus();
+    if (odakla) menu.querySelector('button')?.focus({ preventScroll: true });
 }
 
 function trYukseltmeEkle(el) {
@@ -348,6 +367,9 @@ function trKalanEkle(donemId, index) {
     const secenek = eklenebilirler.get(donemId)?.[index];
     if (!secenek) return;
     trDersEkle(donemId, { ad: secenek.ad, kredi: secenek.kredi ? String(secenek.kredi) : '', anahtar: secenek.anahtar || '', akts: secenek.akts || 0 });
+    // Başka kalan ders varsa menü açık kalır: art arda eklemek için her seferinde yeniden açmak
+    // gerekmez. Odak, yeni eklenen dersin not alanında bırakılır.
+    if ((eklenebilirler.get(donemId) ?? []).length) ekleMenuAc(donemId);
 }
 
 function trDersSil(dersId) {
@@ -361,14 +383,19 @@ function trDersSil(dersId) {
 
 function trDonemEkle() {
     if (durum.donemler.length >= AZAMI_DONEM) { mesajGoster(`En fazla ${AZAMI_DONEM} yarıyıl eklenebilir.`, true); return; }
-    const donem = { id: yeniId(), dersler: [bosDers(), bosDers(), bosDers(), bosDers()] };
+    const donem = { id: yeniId(), dersler: [] };
     durum.donemler.push(donem);
+    // Önceki yarıyıllardan kalan ya da alınmamış ders varsa yarıyıl boş açılır ve "Ders ekle"
+    // menüsü bu dersleri sunar. Yoksa (her şey elle giriliyorsa) boş satırlar hazır gelir.
+    const kalanVar = (() => { try { return transkriptHesapla({ donemler: durum.donemler }).donemler.at(-1).eklenebilir.length > 0; } catch (hata) { return false; } })();
+    if (!kalanVar) donem.dersler.push(bosDers(), bosDers(), bosDers(), bosDers());
     durumuKaydet();
     mesajGoster('');
     trCiz();
     const el = document.getElementById(`tr-donem-${donem.id}`);
     el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    el?.querySelector('.tr-ad')?.focus({ preventScroll: true });
+    if (kalanVar) ekleMenuAc(donem.id, { odakla: true });
+    else el?.querySelector('.tr-ad')?.focus({ preventScroll: true });
 }
 
 function trDonemSil(donemId) {

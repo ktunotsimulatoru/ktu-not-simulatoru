@@ -2238,9 +2238,18 @@ main { margin-top: 1.5rem; }
 .tr-ekle-menu-baslik { font-size: .76em; font-weight: 700; color: var(--small-text); }
 .tr-ekle-oge { display: grid; gap: 1px; width: 100%; margin: 0; padding: 9px 12px; border: 1px solid var(--tab-border); border-radius: var(--radius-md); background: var(--main-bg); color: var(--text-color); box-shadow: none; text-align: left; font-family: 'Poppins', sans-serif; cursor: pointer; }
 .tr-ekle-oge:hover, .tr-ekle-oge:focus-visible { border-color: var(--input-focus-border); background: var(--result-bg); transform: none; }
-.tr-ekle-oge strong { font-size: .88em; font-weight: 600; overflow-wrap: anywhere; }
-.tr-ekle-oge span { font-size: .76em; color: var(--small-text); }
+.tr-ekle-oge { font-size: 1rem; }
+.tr-ekle-oge strong { font-size: .92em; font-weight: 600; overflow-wrap: anywhere; }
+.tr-ekle-oge span { font-size: .8em; color: var(--small-text); }
 .tr-ekle-bos { border-style: dashed; }
+.tr-ekle-grup { display: grid; gap: 6px; }
+.tr-ekle-grup-baslik { margin-top: 2px; padding: 3px 0 3px 8px; border-left: 3px solid var(--input-focus-border); color: var(--content-title); font-size: .8em; font-weight: 700; }
+.tr-ekle-kalan { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; }
+.tr-ekle-oge .tr-ekle-metin { display: grid; gap: 2px; min-width: 0; font-size: 1em; color: inherit; }
+.tr-ekle-rozet { min-width: 44px; padding: 5px 8px; border-radius: var(--radius-sm); text-align: center; font-size: .78em !important; font-weight: 700; line-height: 1.2; }
+.tr-ekle-rozet-kaldi { border: 1px solid var(--error-border); background: var(--error-bg); color: var(--error-text) !important; }
+.tr-ekle-rozet-alinmadi { border: 1px dashed var(--input-border); background: var(--tab-bg); color: var(--small-text) !important; }
+.tr-bos-donem { margin: 4px 0 10px; }
 .tr-ekle-menu-baslik { display: block; margin-top: 4px; }
 .tr-yukselt-sec { width: 100%; min-height: 42px; padding: 0 10px; border: 1px solid var(--tab-border); border-radius: var(--radius-md); background: var(--main-bg); color: var(--text-color); font: 500 .86rem 'Poppins', sans-serif; }
 
