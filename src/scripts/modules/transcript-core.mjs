@@ -292,12 +292,14 @@ function transkriptDersNotlari(sonuc) {
     const denemeSayaci = new Map(), liste = [];
     for (const donem of sonuc?.donemler ?? [])
         for (const d of donem.dersler) {
-            if (d.tur !== 'notlu' || !d.hamAnahtar) continue;
+            // Sunucu 2-24 karakterlik, boşluksuz anahtar kabul eder; uymayan tek bir anahtar bütün
+            // gönderimi düşürmesin diye burada ayıklanır.
+            if (d.tur !== 'notlu' || !/^\S{2,24}$/.test(d.hamAnahtar)) continue;
             const deneme = (denemeSayaci.get(d.anahtar) ?? 0) + 1;
             denemeSayaci.set(d.anahtar, deneme);
             liste.push({ anahtar: d.hamAnahtar, yariyil: donem.sira, deneme, harf: d.not, onceki: d.tekrar?.not ?? null });
         }
-    return liste.slice(0, 400);
+    return liste.slice(0, 200);   // sunucu sınırıyla aynı (bkz. migrations/020)
 }
 
 export { transkriptHesapla, transkriptIstatistikOzeti, transkriptDersNotlari, yuvarla2, adNormallestir, dersAnahtari };

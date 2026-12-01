@@ -57,6 +57,8 @@ async function girisYap() {
         document.getElementById('giris-ekrani').style.display = 'none';
         document.getElementById('admin-panel').style.display = 'block';
         panelBaslat();
+    } else if (sonuc && sonuc.hata === 'cok_fazla_deneme') {
+        document.getElementById('giris-hata').textContent = '⏳ Çok fazla hatalı deneme yapıldı. Yaklaşık bir saat sonra tekrar deneyin.';
     } else {
         document.getElementById('giris-hata').textContent = '❌ Yanlış şifre.';
     }
@@ -83,6 +85,7 @@ async function panelBaslat() {
     onayBekleyenSayisiGoster();
     soruOnayBekleyenSayisiGoster();
     isletimOzetiYukle();
+    veritabaniDurumuYukle();
 }
 
 function sekmeDegistir(bolum, btn) {
@@ -96,7 +99,7 @@ function sekmeDegistir(bolum, btn) {
     else if (bolum === 'duyurular') { duyurulariYukle(); duyuruKutulariRenderla(); duyuruSimgeDugmeleriniCiz(); }
     else if (bolum === 'anketler') { anketleriYukle(); anketSorulariRenderla(); }
     else if (bolum === 'fakulteler') { fakulteleriYukle(); bolumleriYukle(); fakulteSelectDoldur(); planBildirimleriYukle(); }
-    else if (bolum === 'istatistik') { istatistikleriYukle(); platformOzetiYukle(); isletimOzetiYukle(); }
+    else if (bolum === 'istatistik') { istatistikleriYukle(); platformOzetiYukle(); isletimOzetiYukle(); veritabaniDurumuYukle(); }
     else if (bolum === 'derin') derinAnalizYukle();
     else if (bolum === 'anodersler') anoDersAnalizYukle();
     else if (bolum === 'agnodonem') agnoDonemOzetiYukle();
@@ -126,6 +129,33 @@ async function platformOzetiYukle() {
         ['🚩', 'Açık bildirim', data?.acik_bildirim, `${Number(data?.bekleyen_duzeltme || 0).toLocaleString('tr-TR')} düzeltme talebi bekliyor`]
     ];
     alan.innerHTML = `<div class="stat-karti-grid platform-ozet-kartlari">${kartlar.map(([ikon, baslik, deger, alt]) => `<div class="stat-karti"><div class="stat-karti-baslik">${ikon} ${baslik}</div><div class="stat-karti-deger">${Number(deger || 0).toLocaleString('tr-TR')}</div><div class="stat-karti-alt">${alt}</div></div>`).join('')}</div>`;
+}
+
+// Veritabanı doluluğu ve bugünkü anonim kayıt sayaçları (migrations/021). Ücretsiz planda
+// veritabanı 500 MB'ta salt okunur olur; 440 MB'ta anonim kayıt kendiliğinden durur.
+async function veritabaniDurumuYukle() {
+    const alan = document.getElementById('veritabani-durumu');
+    if (!alan) return;
+    const { data, error } = await sb.rpc('admin_veritabani_durumu', { p_admin_token: adminToken() });
+    if (error) {
+        if (oturumSuresiDolduMuKontrolEt(error.message)) return;
+        alan.innerHTML = ['42883', 'PGRST202'].includes(error.code) ? '<div class="bos-mesaj">Veritabanı durumu için 021 migrationını çalıştırın.</div>' : '';
+        return;
+    }
+    const d = data || {}, mb = b => (Number(b || 0) / 1048576).toFixed(0);
+    const yuzde = Math.min(100, Math.round(Number(d.boyut_bayt || 0) * 100 / Number(d.sinir_bayt || 1)));
+    const renk = d.kayit_durdu ? 'var(--red, #dc2626)' : yuzde >= 70 ? 'var(--yellow, #d97706)' : 'var(--accent)';
+    const bugun = (d.bugun || []).filter(x => Number(x.adet) > 0);
+    alan.innerHTML = `<div class="admin-tablo-wrapper"><div class="admin-tablo-baslik"><span>🗄️ Veritabanı Doluluğu</span><button class="btn btn-gri" data-nk-click="veritabaniDurumuYukle">↻ Yenile</button></div>
+        <div style="padding:4px 2px 10px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.88em;margin-bottom:6px;"><strong>${mb(d.boyut_bayt)} MB / ${mb(d.sinir_bayt)} MB (%${yuzde})</strong><span style="color:var(--muted);">Anonim kayıt ${mb(d.tavan_bayt)} MB'ta durur</span></div>
+            <div style="background:var(--border);border-radius:6px;height:10px;"><div style="background:${renk};height:10px;border-radius:6px;width:${yuzde}%"></div></div>
+            ${d.kayit_durdu ? '<p style="color:var(--red, #dc2626);font-size:0.86em;margin:8px 0 0;"><strong>Anonim kayıt durdu.</strong> Eski istatistik kayıtlarını arşivleyip silmeden yeni kayıt alınmaz; hesaplama araçları çalışmaya devam eder.</p>' : ''}
+            ${Number(d.giris_denemesi_son_saat) ? `<p style="font-size:0.86em;margin:8px 0 0;">Son bir saatte <strong>${Number(d.giris_denemesi_son_saat)}</strong> hatalı yönetici girişi denemesi (30'da giriş bir saat kilitlenir).</p>` : ''}
+        </div>
+        ${bugun.length ? `<table><thead><tr><th>Bugün yazılan tablo</th><th>Kayıt</th><th>Günlük sınır</th></tr></thead><tbody>${bugun.map(x => `<tr><td>${escHtml(x.tablo)}</td><td>${Number(x.adet).toLocaleString('tr-TR')}</td><td>${x.sinir == null ? '—' : Number(x.sinir).toLocaleString('tr-TR')}</td></tr>`).join('')}</tbody></table>` : ''}
+        <p style="font-size:0.8em;color:var(--muted);margin:8px 2px 0;">En büyük tablolar: ${(d.en_buyuk_tablolar || []).map(t => `${escHtml(t.tablo)} ${mb(t.bayt)} MB`).join(' · ')}</p>
+    </div>`;
 }
 
 async function isletimOzetiYukle() {
