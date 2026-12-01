@@ -174,3 +174,33 @@ test('021: herkese açık istatistik önbellekten verilir; panel durumu yetki is
         assert.ok(durum.en_buyuk_tablolar.length > 0);
     } finally { await db.close(); }
 });
+
+test('Migrationlarda WHERE olmadan DELETE/UPDATE yok (Supabase API rollerinde engellenir)', () => {
+    for (const ad of fs.readdirSync('migrations').filter(n => /^0(1[7-9]|2\d)_.*\.sql$/.test(n))) {
+        const sql = fs.readFileSync('migrations/' + ad, 'utf8').replace(/--.*$/gm, '');
+        for (const ifade of sql.split(';')) {
+            const temiz = ifade.replace(/\s+/g, ' ').trim();
+            const m = temiz.match(/\b(delete from|update) public\.[a-z_]+\b(?! as)/i);
+            if (!m) continue;
+            const parca = temiz.slice(temiz.toLowerCase().lastIndexOf(m[0].toLowerCase()));
+            if (/^update/i.test(parca) && /\bon conflict\b/i.test(temiz.slice(0, temiz.toLowerCase().lastIndexOf(m[0].toLowerCase())))) continue;
+            assert.match(parca, /\bwhere\b/i, `${ad}: ${parca.slice(0, 90)}`);
+        }
+    }
+});
+
+test('022: 021 uygulanmış veritabanında giriş fonksiyonunu düzeltir ve davranışı korur', async () => {
+    const { db, anon } = await kur();
+    try {
+        const sql = fs.readFileSync('migrations/022_admin_giris_duzeltmesi.sql', 'utf8');
+        await db.exec(sql); await db.exec(sql);
+        const giris = sifre => anon('select public.admin_oturum_olustur($1) r', [sifre]).then(r => r.rows[0].r);
+        assert.deepEqual(await giris('yanlis'), { basarili: false });
+        const ok = await giris('dogru-sifre');
+        assert.equal(ok.basarili, true); assert.match(ok.token, /^[0-9a-f]{64}$/);
+        assert.equal((await db.query('select count(*)::int n from public.admin_giris_denemeleri')).rows[0].n, 0);
+        const govde = (await db.query("select prosrc from pg_proc where proname = 'admin_oturum_olustur'")).rows[0].prosrc;
+        assert.match(govde, /delete from public\.admin_giris_denemeleri where true;/);
+        assert.equal((await db.query("select has_function_privilege('anon','public.admin_oturum_olustur(text)','execute') f")).rows[0].f, true);
+    } finally { await db.close(); }
+});

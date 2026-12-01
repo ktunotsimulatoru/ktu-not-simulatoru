@@ -140,7 +140,7 @@ alter table public.admin_giris_denemeleri enable row level security;
 revoke all on public.admin_giris_denemeleri from public, anon, authenticated;
 
 -- Saatte 30, günde 200 hatalı denemeden sonra şifre hiç denetlenmeden reddedilir. Doğru girişte
--- sayaç sıfırlanır. Kilitlenirseniz SQL Editor'da: delete from public.admin_giris_denemeleri;
+-- sayaç sıfırlanır. Kilitlenirseniz SQL Editor'da: delete from public.admin_giris_denemeleri where true;
 -- Şifre denetimi mevcut check_admin_password fonksiyonuna bırakılır (crypt çözümü değişmesin diye);
 -- oturum anahtarı çekirdek gen_random_uuid ile üretilir (64 onaltılık karakter, 244 bit rastgele).
 create or replace function public.admin_oturum_olustur(p_sifre text)
@@ -166,7 +166,8 @@ begin
         return json_build_object('basarili', false);
     end if;
 
-    delete from public.admin_giris_denemeleri;
+    -- "where true" şart: Supabase API rollerinde WHERE'siz DELETE/UPDATE engellenir (safeupdate).
+    delete from public.admin_giris_denemeleri where true;
     v_token := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
     insert into public.admin_oturumlar (token) values (v_token);
     return json_build_object('basarili', true, 'token', v_token);
