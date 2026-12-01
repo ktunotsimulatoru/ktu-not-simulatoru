@@ -160,6 +160,8 @@ async function istatistikleriYukle() {
 }
 
 
+// "Ortalama ANO" kutusu şimdilik sitede gösterilmiyor (istek üzerine kaldırıldı). anoOrtalama ve
+// anoSayisi yine hesaplanıp buraya geliyor; kutuyu geri eklemek için yalnızca şablona blok eklemek yeter.
 function istatistikleriGoster(toplam, sekmeler, topHarfler, topVize, topFinal, harfSayac, final45Sayisi, anoOrtalama, anoSayisi) {
     const el = document.getElementById('footer-istatistikler');
     if (!el) return;
@@ -217,15 +219,6 @@ function istatistikleriGoster(toplam, sekmeler, topHarfler, topVize, topFinal, h
                 <div class="stat-buyuk">${final45Sayisi.toLocaleString('tr-TR')}</div>
                 <div class="stat-alt-satirlar">
                     <span>kez hesaplandı</span>
-                </div>
-            </div>
-            <div class="stat-blok">
-                <div class="stat-blok-baslik">🎓 Ortalama ANO</div>
-                <div class="stat-buyuk ${anoOrtalama !== null ? (anoOrtalama >= 3.0 ? 'stat-ano-iyi' : anoOrtalama >= 2.0 ? 'stat-ano-orta' : 'stat-ano-dusuk') : ''}">
-                    ${anoOrtalama !== null ? anoOrtalama.toFixed(2) : '—'}
-                </div>
-                <div class="stat-alt-satirlar">
-                    <span>${anoSayisi.toLocaleString('tr-TR')} hesaplamadan</span>
                 </div>
             </div>
         </div>
