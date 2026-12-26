@@ -81,7 +81,7 @@ if (sessionStorage.getItem('admin_token')) {
 async function panelBaslat() {
     await duyuruSuresiBitenleriKapat();
     await istatistikleriYukle();
-    platformOzetiYukle();
+    platformOzetiYukle(); canKullanimYukle();
     onayBekleyenSayisiGoster();
     soruOnayBekleyenSayisiGoster();
     isletimOzetiYukle();
@@ -99,7 +99,7 @@ function sekmeDegistir(bolum, btn) {
     else if (bolum === 'duyurular') { duyurulariYukle(); duyuruKutulariRenderla(); duyuruSimgeDugmeleriniCiz(); }
     else if (bolum === 'anketler') { anketleriYukle(); anketSorulariRenderla(); }
     else if (bolum === 'fakulteler') { fakulteleriYukle(); bolumleriYukle(); fakulteSelectDoldur(); planBildirimleriYukle(); }
-    else if (bolum === 'istatistik') { istatistikleriYukle(); platformOzetiYukle(); isletimOzetiYukle(); veritabaniDurumuYukle(); }
+    else if (bolum === 'istatistik') { istatistikleriYukle(); platformOzetiYukle(); canKullanimYukle(); isletimOzetiYukle(); veritabaniDurumuYukle(); }
     else if (bolum === 'derin') derinAnalizYukle();
     else if (bolum === 'anodersler') anoDersAnalizYukle();
     else if (bolum === 'agnodonem') agnoDonemOzetiYukle();
@@ -2842,3 +2842,61 @@ function bildirimGoster(mesaj, tur) {
 }
 
 document.addEventListener('keydown', e => { if (e.key==='Escape') modalKapat(); });
+
+async function canKullanimYukle() {
+    const alan = document.getElementById('can-kullanim');
+    alan.innerHTML = '<div class="yukleniyor">Yükleniyor…</div>';
+    const { data, error } = await sb.rpc('admin_can_kullanim', { p_admin_token: adminToken() });
+    if (error) {
+        if (oturumSuresiDolduMuKontrolEt(error.message)) return;
+        alan.innerHTML = '<div class="bos-mesaj">' + (['42883','PGRST202'].includes(error.code)
+            ? 'Çan sayaçları için 023 migrationını çalıştırın.' : 'Çan istatistikleri yüklenemedi.') + '</div>';
+        return;
+    }
+    if (!data?.length) {
+        alan.innerHTML = '<div class="bos-mesaj">Henüz görüntüleme veya forma doldurma yok.</div>';
+        return;
+    }
+
+    const fakulteler = new Map();
+    function grup(liste, id, ad, secim) {
+        if (!liste.has(id)) liste.set(id, { ad, secim: secim || 0, bakis: 0, dolum: 0, alt: new Map() });
+        return liste.get(id);
+    }
+    for (const r of data) {
+        const f = grup(fakulteler, r.fid, r.fakulte, r.fakulte_secim);
+        if (!r.bolum_secim && !r.goruntuleme && !r.doldurma) continue;
+        const b = grup(f.alt, r.bid, r.bolum, r.bolum_secim);
+        if (!r.goruntuleme && !r.doldurma) continue;
+        const d = grup(b.alt, r.did, [r.ders_kodu, r.ders_adi].filter(Boolean).join(' — '));
+        d.bakis = r.goruntuleme || 0;
+        if (r.vid != null) d.alt.set(r.vid, r);
+    }
+    // Her dersin görüntülenmesini, paylaşım sayısından bağımsız olarak bir kez topla.
+    function topla(liste, seviye = 0) {
+        for (const g of liste.values()) {
+            if (seviye < 2) {
+                topla(g.alt, seviye + 1);
+                for (const alt of g.alt.values()) {
+                    g.bakis += alt.bakis;
+                    g.dolum += alt.dolum;
+                }
+            } else {
+                for (const v of g.alt.values()) g.dolum += v.doldurma || 0;
+            }
+        }
+    }
+    topla(fakulteler);
+    const sayi = n => Number(n || 0).toLocaleString('tr-TR');
+    function ciz(liste, seviye = 0) {
+        if (!liste.size) return '<div class="ck-satir">Henüz alt kayıt yok.</div>';
+        if (seviye === 3) return [...liste.values()].sort((a,b) => b.doldurma - a.doldurma).map(v => {
+            const ad = `#${v.vid} · ${v.yil} ${v.donem} · ${v.can_turu === 'but' ? 'Bütünleme' : 'Final'} · HBN ${v.ortalama ?? '—'} · Std. sapma ${v.std_sapma ?? '—'}`;
+            return `<div class="ck-satir"><span>${escHtml(ad)}</span><strong>${sayi(v.doldurma)} doldurma</strong></div>`;
+        }).join('');
+        return [...liste.values()].sort((a,b) => b.bakis-a.bakis || b.secim-a.secim || b.dolum-a.dolum).map(g =>
+            `<details><summary>${escHtml(g.ad)}<span>${seviye < 2 ? sayi(g.secim)+' seçim · ' : ''}${sayi(g.bakis)} görüntüleme · ${sayi(g.dolum)} doldurma</span></summary>${ciz(g.alt, seviye+1)}</details>`
+        ).join('');
+    }
+    alan.innerHTML = '<p>Seçim, fakülte veya bölümün seçilme sayısıdır. Görüntüleme, çan verisi gösterilen dersleri sayar. Kayıtları görmek için satırları açın.</p>' + ciz(fakulteler);
+}

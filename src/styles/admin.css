@@ -205,3 +205,11 @@
             .admin-icerik { padding: 14px 12px; }
             .stat-karti-grid { grid-template-columns: 1fr 1fr; }
         }
+
+#can-kullanim { padding: 0 16px 14px; font-size: .88rem; }
+#can-kullanim p { color: var(--muted); font-size: .82rem; }
+#can-kullanim summary { cursor: pointer; font-weight: 600; padding: 10px 4px; border-top: 1px solid var(--border); }
+#can-kullanim summary:hover { background: var(--surface2); }
+#can-kullanim summary span { display: block; margin: 4px 0 0 16px; color: var(--muted); font-weight: 400; font-size: .81rem; }
+#can-kullanim details details { border-left: 2px solid var(--border); margin-left: 6px; padding-left: 10px; }
+.ck-satir { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 10px; margin-bottom: 5px; background: var(--surface2); font-size: .8rem; }

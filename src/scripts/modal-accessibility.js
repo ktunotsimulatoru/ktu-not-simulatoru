@@ -25,6 +25,7 @@
     document.addEventListener('keydown',event=>{
         const modal=[...aciklar].reverse().find(gorunur);if(!modal)return;
         if(event.key==='Escape'){
+            if(event.target.closest?.('.form-group')?.querySelector('.dv-sec[aria-expanded="true"]'))return;
             const kapat=modal.querySelector('.modal-kapat-btn,[data-modal-close]');
             event.preventDefault();event.stopPropagation();kapat?kapat.click():modal.click();return;
         }

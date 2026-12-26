@@ -1,3 +1,4 @@
+import { paylasimSayilari, secimKutusu } from './course-picker.mjs';
 import { getSupabase } from './api.mjs';
 import { escHtml } from './dom.mjs';
 import { openTab } from './calculator-ui.mjs';
@@ -45,7 +46,14 @@ async function fakulteleriYukle() {
 }
 
 
-async function paylasimBolumYukle() {
+async function canKullanimSay(tur, id) {
+    // İstatistik hizmeti kullanılamasa da hesaplama ve görüntüleme devam eder.
+    try {
+        await getSupabase().rpc('can_kullanim_say', { p_tur: tur, p_id: id });
+    } catch { /* Ağ kesintisinde tekrar gönderip çift sayma. */ }
+}
+
+async function paylasimBolumYukle(otomatik = false) {
     const sel = document.getElementById('paylasim-fakulte');
     const fakulteId = sel.value;
     const fakulteAdi = sel.options[sel.selectedIndex]?.text || '';
@@ -64,6 +72,7 @@ async function paylasimBolumYukle() {
     paylasimSecimGuncelle(null);
 
     if (!fakulteId) return;
+    if (!otomatik && document.getElementById('veri-goruntule').classList.contains('active')) canKullanimSay('fakulte', fakulteId);
     const { data } = await getSupabase().from('bolumler').select('id, ad').eq('fakulte_id', fakulteId).order('ad');
     if (!data) return;
     data.forEach(b => {
@@ -75,7 +84,7 @@ async function paylasimBolumYukle() {
 }
 
 
-async function paylasimDersYukle() {
+async function paylasimDersYukle(otomatik = false) {
     const sel = document.getElementById('paylasim-bolum');
     const bolumId = sel.value;
     const bolumAdi = sel.options[sel.selectedIndex]?.text || '';
@@ -90,6 +99,7 @@ async function paylasimDersYukle() {
     paylasimSecimGuncelle(null);
 
     if (!bolumId) return;
+    if (!otomatik && document.getElementById('veri-goruntule').classList.contains('active')) canKullanimSay('bolum', bolumId);
     const { data } = await getSupabase().from('dersler').select('id, ders_adi, ders_kodu')
         .eq('bolum_id', bolumId).eq('onaylandi', true).order('ders_adi');
     if (!data) return;
@@ -226,6 +236,7 @@ async function veriListele() {
         .order('yil', { ascending: false })
         .order('donem');
 
+    if (paylasimState.dersId !== dersId) return;
     if (error || !data || data.length === 0) {
         alan.innerHTML = '<p class="veri-bos">Bu ders için henüz veri paylaşılmamış. "Veri Ekle" sekmesinden ilk sen paylaş!</p>';
         return;
@@ -254,6 +265,7 @@ async function veriListele() {
 
     html += '</div>';
     alan.innerHTML = html;
+    if (canVerileri.length && alan.getClientRects().length) canKullanimSay('ders', dersId);
 }
 
 
@@ -402,6 +414,11 @@ let modalFakulteleriYuklendi = false;
 let modalFakulteleriPromise = null;
 
 let aktifModalForm = null;
+let kutular, sayilar;
+let sayimIstegi = 0;
+function kutulariGuncelle() {
+    kutular?.forEach(k => k.guncelle(sayilar?.[k.id]));
+}
 
 
 // Fakülte listesini yalnızca bir kez çeker; sayfa yüklenirken başlatılan ön-yükleme ile
@@ -430,9 +447,24 @@ async function modalAc(formTipi) {
         modal.classList.add('aktif');
     }
 
+    if (!kutular) {
+        kutular = Array.from(modal.querySelectorAll('.modal-secim select'), sel => ({
+            id: sel.id, ...secimKutusu(sel)
+        }));
+    }
+    kutular.forEach(k => k.kapat());
+    const durum = document.getElementById('dv-durum');
+    const istek = ++sayimIstegi;
+    durum.textContent = 'Paylaşımlar sayılıyor…';
+    const sayim = paylasimSayilari(getSupabase()).catch(() => null);
     await modalFakulteleriHazirla();
-
-    document.getElementById('modal-veri-alani').innerHTML = '<p class="veri-bos">Fakülte, bölüm ve ders seçerek verileri görüntüleyin.</p>';
+    kutulariGuncelle();
+    if (document.getElementById('modal-ders').value) modalVeriListele();
+    const sonuc = await sayim;
+    if (istek !== sayimIstegi) return;
+    sayilar = sonuc;
+    durum.textContent = sonuc ? '' : 'Paylaşım sayıları yüklenemedi.';
+    kutulariGuncelle();
 }
 
 
@@ -457,16 +489,17 @@ async function dersVeriModalPaylasaGit() {
         if (b.dataset.nkClick === 'openTab' && b.dataset.nkClickArg1 === 'veriPaylasim') b.classList.add('active');
     });
 
+    switchVeriTab('ekle');
     if (fakulteId) {
         const paylasimFakulteSel = document.getElementById('paylasim-fakulte');
         if (paylasimFakulteSel && [...paylasimFakulteSel.options].some(o => o.value === fakulteId)) {
             paylasimFakulteSel.value = fakulteId;
-            await paylasimBolumYukle();
+            await paylasimBolumYukle(true);
             if (bolumId) {
                 const paylasimBolumSel = document.getElementById('paylasim-bolum');
                 if (paylasimBolumSel && [...paylasimBolumSel.options].some(o => o.value === bolumId)) {
                     paylasimBolumSel.value = bolumId;
-                    await paylasimDersYukle();
+                    await paylasimDersYukle(true);
                     if (dersId) {
                         const paylasimDersSel = document.getElementById('paylasim-ders');
                         if (paylasimDersSel && [...paylasimDersSel.options].some(o => o.value === dersId)) {
@@ -478,7 +511,7 @@ async function dersVeriModalPaylasaGit() {
             }
         }
     }
-    switchVeriTab('ekle');
+
 
     // Hangi dersi seçtiğini görebilmesi için sekmenin en üstüne (fakülte/bölüm/ders seçim alanına) kaydır.
     const veriPaylasimAlani = document.getElementById('veriPaylasim');
@@ -499,45 +532,48 @@ async function modalFakulteleriYukle() {
 }
 
 
+function secimiHazirla(sel, metin) {
+    sel.replaceChildren(new Option(metin, ''));
+    sel.disabled = true;
+}
+
+function secenekleriEkle(sel, data, tur) {
+    secimiHazirla(sel, !data ? 'Liste yüklenemedi' : data.length ? tur + ' seçin' : tur + ' bulunamadı');
+    for (const row of data || []) {
+        const ad = row.ders_kodu ? `${row.ders_kodu} — ${row.ders_adi}` : row.ders_adi || row.ad;
+        sel.add(new Option(ad, row.id));
+    }
+    sel.disabled = !data?.length;
+    kutulariGuncelle();
+}
+
 async function modalBolumYukle() {
-    const fakulteId = document.getElementById('modal-fakulte').value;
+    const fakulte = document.getElementById('modal-fakulte');
+    const fakulteId = fakulte.value;
     const bolumSel = document.getElementById('modal-bolum');
-    const dersSel = document.getElementById('modal-ders');
-    bolumSel.innerHTML = '<option value="">-- Bölüm Seçin --</option>';
-    dersSel.innerHTML = '<option value="">-- Önce Bölüm Seçin --</option>';
-    bolumSel.disabled = !fakulteId;
-    dersSel.disabled = true;
+    secimiHazirla(bolumSel, fakulteId ? 'Yükleniyor…' : 'Önce fakülte seçin');
+    secimiHazirla(document.getElementById('modal-ders'), 'Önce bölüm seçin');
+    kutulariGuncelle();
     document.getElementById('modal-veri-alani').innerHTML = '<p class="veri-bos">Bölüm ve ders seçin.</p>';
     if (!fakulteId) return;
+    canKullanimSay('fakulte', fakulteId);
     const { data } = await getSupabase().from('bolumler').select('id, ad').eq('fakulte_id', fakulteId).order('ad');
-    if (!data) return;
-    data.forEach(b => {
-        const opt = document.createElement('option');
-        opt.value = b.id;
-        opt.textContent = b.ad;
-        bolumSel.appendChild(opt);
-    });
+    if (fakulte.value === fakulteId) secenekleriEkle(bolumSel, data, 'Bölüm');
 }
-
 
 async function modalDersYukle() {
-    const bolumId = document.getElementById('modal-bolum').value;
+    const bolum = document.getElementById('modal-bolum');
+    const bolumId = bolum.value;
     const dersSel = document.getElementById('modal-ders');
-    dersSel.innerHTML = '<option value="">-- Ders Seçin --</option>';
-    dersSel.disabled = !bolumId;
+    secimiHazirla(dersSel, bolumId ? 'Yükleniyor…' : 'Önce bölüm seçin');
+    kutulariGuncelle();
     document.getElementById('modal-veri-alani').innerHTML = '<p class="veri-bos">Ders seçin.</p>';
     if (!bolumId) return;
+    canKullanimSay('bolum', bolumId);
     const { data } = await getSupabase().from('dersler').select('id, ders_adi, ders_kodu')
         .eq('bolum_id', bolumId).eq('onaylandi', true).order('ders_adi');
-    if (!data) return;
-    data.forEach(d => {
-        const opt = document.createElement('option');
-        opt.value = d.id;
-        opt.textContent = d.ders_kodu ? `${d.ders_kodu} — ${d.ders_adi}` : d.ders_adi;
-        dersSel.appendChild(opt);
-    });
+    if (bolum.value === bolumId) secenekleriEkle(dersSel, data, 'Ders');
 }
-
 
 async function modalVeriListele() {
     const dersId = document.getElementById('modal-ders').value;
@@ -547,12 +583,17 @@ async function modalVeriListele() {
     alan.innerHTML = '<p class="veri-yukle">Yükleniyor...</p>';
     const { data, error } = await getSupabase()
         .from('ders_verileri')
-        .select('veri_turu, ortalama, std_sapma, ogrenci_sayisi, can_turu, donem, yil')
+        .select('id, veri_turu, ortalama, std_sapma, ogrenci_sayisi, can_turu, donem, yil')
         .eq('ders_id', dersId)
         .order('yil', { ascending: false })
         .order('donem');
 
-    if (error || !data || data.length === 0) {
+    if (document.getElementById('modal-ders').value !== dersId) return;
+    if (error) {
+        alan.innerHTML = '<p class="veri-bos">Ders verileri yüklenemedi.</p>';
+        return;
+    }
+    if (!data?.length) {
         alan.innerHTML = '<p class="veri-bos">Bu ders için henüz veri paylaşılmamış.</p>';
         return;
     }
@@ -566,7 +607,7 @@ async function modalVeriListele() {
         canVerileri.forEach(v => {
             const canEtiketi = v.can_turu === 'but' ? 'Bütünleme Çanı' : 'Final Çanı';
             const doldurmaBilgi = (v.ortalama != null && v.std_sapma != null)
-                ? `<button class="veri-doldur-btn" data-nk-click="modalVeriyiDoldur" data-nk-click-arg0="#${v.ortalama}" data-nk-click-arg1="#${v.std_sapma}">↙ Forma Doldur</button>`
+                ? `<button class="veri-doldur-btn" data-nk-click="modalVeriyiDoldur" data-nk-click-arg0="#${v.ortalama}" data-nk-click-arg1="#${v.std_sapma}" data-nk-click-arg2="${escHtml(String(v.id))}">↙ Forma Doldur</button>`
                 : '';
             html += `<div class="veri-kart">
                 <div class="veri-kart-baslik">📅 ${v.yil}-${v.yil+1} ${v.donem} — ${canEtiketi}</div>
@@ -584,17 +625,19 @@ async function modalVeriListele() {
 
     html += '</div>';
     alan.innerHTML = html;
+    if (canVerileri.length && alan.getClientRects().length) canKullanimSay('ders', dersId);
 }
 
 
-function modalVeriyiDoldur(ort, std) {
+function modalVeriyiDoldur(ort, std, veriId) {
     if (aktifModalForm === 'harf') {
         document.getElementById('class-avg').value = ort;
         document.getElementById('class-stddev').value = std;
     } else if (aktifModalForm === 'gerekli') {
         document.getElementById('req-class-avg').value = ort;
         document.getElementById('req-class-stddev').value = std;
-    }
+    } else return;
+    if (veriId) canKullanimSay('doldur', veriId);
     document.getElementById('dersVeriModal').classList.remove('aktif');
     document.body.style.overflow = '';
 }
