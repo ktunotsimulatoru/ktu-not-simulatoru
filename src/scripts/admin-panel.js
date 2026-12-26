@@ -2898,5 +2898,5 @@ async function canKullanimYukle() {
             `<details><summary>${escHtml(g.ad)}<span>${seviye < 2 ? sayi(g.secim)+' seçim · ' : ''}${sayi(g.bakis)} görüntüleme · ${sayi(g.dolum)} doldurma</span></summary>${ciz(g.alt, seviye+1)}</details>`
         ).join('');
     }
-    alan.innerHTML = '<p>Seçim, fakülte veya bölümün seçilme sayısıdır. Görüntüleme, çan verisi gösterilen dersleri sayar. Kayıtları görmek için satırları açın.</p>' + ciz(fakulteler);
+    alan.innerHTML = '<p>Her fakülte ve bölüm seçimi ayrı sayılır. Dersin çan verileri her gösterildiğinde görüntüleme sayısı bir artar. Hangi kaydın forma aktarıldığını görmek için ders satırını açın.</p>' + ciz(fakulteler);
 }
