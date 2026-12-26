@@ -49,15 +49,16 @@ function secimKutusu(sel) {
     panel.id = sel.id + '-panel';
     panel.className = 'dv-panel';
     btn.setAttribute('aria-controls', panel.id);
-    const ara = document.createElement('input');
-    ara.type = 'search';
-    ara.placeholder = label.textContent.replace(':', '') + ' ara…';
-    ara.setAttribute('aria-label', ara.placeholder);
+    const group = sel.parentElement;
+    const icerik = sel.closest('.modal-icerik');
     const liste = document.createElement('div');
     liste.className = 'dv-liste';
-    panel.append(ara, liste);
+    panel.append(liste);
     sel.hidden = true;
-    sel.after(btn, panel);
+    const alan = document.createElement('div');
+    alan.className = 'dv-alan';
+    alan.append(btn, panel);
+    sel.after(alan);
     let sayilar;
     const adet = opt => opt.value && sayilar ? sayilar.get(opt.value) || 0 : null;
 
@@ -66,8 +67,7 @@ function secimKutusu(sel) {
         btn.setAttribute('aria-expanded', 'false');
     }
     function doldur() {
-        const aranan = ara.value.trim().toLocaleLowerCase('tr-TR');
-        const options = Array.from(sel.options).filter(o => o.value && o.text.toLocaleLowerCase('tr-TR').includes(aranan));
+        const options = Array.from(sel.options).filter(o => o.value);
         // Preserve alphabetical order within each group.
         options.sort((a, b) => Number(!!adet(b)) - Number(!!adet(a)));
         liste.replaceChildren();
@@ -80,12 +80,22 @@ function secimKutusu(sel) {
                 sel.value = opt.value;
                 kapat();
                 guncelle(sayilar);
-                btn.focus();
+                btn.focus({ preventScroll: true });
                 sel.dispatchEvent(new Event('change', { bubbles: true }));
             };
             liste.append(item);
         }
         if (!options.length) liste.textContent = 'Sonuç bulunamadı.';
+    }
+    function konumlandir() {
+        if (panel.hidden) return;
+        const alan = icerik.getBoundingClientRect();
+        const secim = btn.getBoundingClientRect();
+        const ust = secim.top - alan.top;
+        const alt = alan.bottom - secim.bottom;
+        const yukari = alt < 280 && ust > alt;
+        panel.classList.toggle('dv-yukari', yukari);
+        panel.style.maxHeight = Math.max(0, Math.min(274, (yukari ? ust : alt) - 12)) + 'px';
     }
     function guncelle(map) {
         sayilar = map;
@@ -93,32 +103,39 @@ function secimKutusu(sel) {
         const opt = sel.selectedOptions[0];
         btn.replaceChildren(...satir(opt.text.replace(/^-- | --$/g, ''), adet(opt)));
         if (btn.disabled) kapat();
-        else if (!panel.hidden) doldur();
+        else if (!panel.hidden) {
+            doldur();
+            konumlandir();
+        }
     }
     kapat();
     guncelle();
     btn.onclick = () => {
         if (!panel.hidden) return kapat();
-        ara.value = '';
-        ara.hidden = sel.options.length <= 9;
         doldur();
         panel.hidden = false;
         btn.setAttribute('aria-expanded', 'true');
-        panel.scrollIntoView({ block: 'nearest' });
-        if (!ara.hidden) ara.focus({ preventScroll: true });
+        konumlandir();
+        const secili = liste.querySelector('[aria-pressed=true]');
+        panel.scrollTop = secili ? secili.offsetTop - (panel.clientHeight - secili.offsetHeight) / 2 : 0;
     };
-    ara.oninput = doldur;
-    panel.onkeydown = e => {
+    window.addEventListener('resize', konumlandir);
+    icerik.addEventListener('scroll', kapat);
+    group.addEventListener('keydown', e => {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault();
-            const next = e.key === 'ArrowDown'
-                ? (e.target === ara ? liste.firstElementChild : e.target.nextElementSibling)
-                : (e.target.previousElementSibling || ara);
-            next?.focus();
+            if (panel.hidden) btn.click();
+            const ileri = e.key === 'ArrowDown';
+            const next = e.target === btn
+                ? liste.querySelector('[aria-pressed=true]') || (ileri ? liste.firstElementChild : liste.lastElementChild)
+                : (ileri ? e.target.nextElementSibling : e.target.previousElementSibling);
+            if (next) {
+                next.focus({ preventScroll: true });
+                if (next.offsetTop < panel.scrollTop) panel.scrollTop = next.offsetTop;
+                else if (next.offsetTop + next.offsetHeight > panel.scrollTop + panel.clientHeight)
+                    panel.scrollTop = next.offsetTop + next.offsetHeight - panel.clientHeight;
+            }
         }
-    };
-    const group = sel.parentElement;
-    group.addEventListener('keydown', e => {
         if (e.key === 'Escape' && !panel.hidden) {
             e.stopPropagation();
             kapat();

@@ -198,32 +198,82 @@ function aralikDegisti() {
 // çağrı, kullanıcının o sırada seçtiği YENİ (ör. özel aralık) sonucun üzerine yazmasın diye
 // her çağrıya bir sıra numarası veriyor, yalnızca en son başlatılan çağrının sonucunu uyguluyoruz.
 let istatistikIstekSayaci = 0;
+const GUN_MS = 86400000;
+const trGun = ms => new Date(ms + 3 * 3600000).toISOString().slice(0, 10);
+const trBaslangic = gun => Date.parse(gun + 'T00:00:00+03:00');
+
+function grafikAraligi(secim, bas, bit, simdi = Date.now()) {
+    const ozel = secim === 'ozel';
+    const son = ozel && bit ? Math.min(simdi, trBaslangic(bit) + GUN_MS - 1) : simdi;
+    const gun = Number(secim) || 30;
+    const ilk = ozel && bas ? trBaslangic(bas) : gun === 1 ? son - GUN_MS
+        : trBaslangic(trGun(son)) - (gun - 1) * GUN_MS;
+    if (ilk > son) throw new Error('Başlangıç tarihi bitiş tarihinden veya bugünden sonra olamaz.');
+    const gunler = [];
+    for (let t = trBaslangic(trGun(ilk)); t <= son; t += GUN_MS) gunler.push(trGun(t));
+    return { ilk, son, gunler };
+}
+
+// Günlük seriyi kartlardaki bağımsız toplamla denetle. Bazı eski tarih
+// fonksiyonları kendi içinde de satır sınırı uygulayabiliyor.
+async function gunlukSeri(tablo, aralik, gecerliMi) {
+    const { ilk, son, gunler } = aralik;
+    const sayac = Object.fromEntries(gunler.map(g => [g, 0]));
+    const params = (a, b) => ({
+        p_admin_token: adminToken(), p_baslangic: new Date(a).toISOString(), p_bitis: new Date(b).toISOString()
+    });
+    async function say(a,b) {
+        const {data, error} = await sb.rpc('admin_log_sayisi', { ...params(a,b), p_tablo: tablo, p_filtre: {} });
+        if (error || data == null) throw error || new Error('Günlük toplam alınamadı.');
+        return Number(data);
+    }
+    const toplam = await say(ilk, son);
+    const rpc = tablo === 'hesaplama_loglari' ? 'admin_hesaplama_tarihleri' : 'admin_sayfa_tarihleri';
+    let okunan = 0;
+    // Çok yoğun dönemlerde binlerce tarih indirmek yerine doğrudan günleri say.
+    while (okunan < toplam && toplam <= gunler.length * 1000) {
+        if (!gecerliMi()) return null;
+        const {data, error} = await sb.rpc(rpc, params(ilk,son))
+            .order('olusturulma_tarihi').range(okunan, okunan + 999);
+        if (error || !Array.isArray(data) || !data.length) break;
+        for (const row of data) {
+            const t = Date.parse(row.olusturulma_tarihi);
+            if (t >= ilk && t <= son) sayac[trGun(t)]++;
+        }
+        okunan += data.length;
+    }
+    if (Object.values(sayac).reduce((a,b) => a+b, 0) === toplam) return sayac;
+    for (let i = 0; i < gunler.length; i += 4) {
+        if (!gecerliMi()) return null;
+        await Promise.all(gunler.slice(i,i+4).map(async g => {
+            const t = trBaslangic(g);
+            sayac[g] = await say(Math.max(t,ilk), Math.min(t + GUN_MS - 1,son));
+        }));
+    }
+    return sayac;
+}
+
+
 async function istatistikleriYukle() {
     const buIstek = ++istatistikIstekSayaci;
     const gecerliMi = () => buIstek === istatistikIstekSayaci;
+    const CHART_IDS = ['sekmeChart','harfChart','cihazChart','gunlukChart','saatChart','haftaChart','hedefChart','ortChart','vizeHedefChart','referrerChart','ziyaretciTrendChart'];
+    CHART_IDS.forEach(id => { if(chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; } });
+
     const kartlar = document.getElementById('stat-kartlar');
     kartlar.innerHTML = '<div style="color:var(--muted);font-size:0.9em;padding:8px;">Yükleniyor...</div>';
 
     try {
         const aralikVal = document.getElementById('istat-aralik').value;
-        let sinir = null, sinirBitis = null, aralikMetinKisa = 'Tüm zamanlar';
-
-        if (aralikVal === 'ozel') {
-            const bas = document.getElementById('istat-baslangic').value;
-            const bit = document.getElementById('istat-bitis-tarih').value;
-            if (bas) { sinir = new Date(bas); sinir.setHours(0,0,0,0); sinir = sinir.toISOString(); }
-            if (bit) { sinirBitis = new Date(bit); sinirBitis.setHours(23,59,59,999); sinirBitis = sinirBitis.toISOString(); }
-            aralikMetinKisa = bas && bit ? `${bas} – ${bit}` : bas ? `${bas} sonrası` : bit ? `${bit} öncesi` : 'Özel';
-        } else {
-            const aralik = parseInt(aralikVal);
-            if (aralik === 1) {
-                const d = new Date(); d.setHours(d.getHours() - 24);
-                sinir = d.toISOString(); aralikMetinKisa = 'Son 24 saat';
-            } else if (aralik > 0) {
-                const d = new Date(); d.setDate(d.getDate() - aralik);
-                sinir = d.toISOString(); aralikMetinKisa = `Son ${aralik} gün`;
-            }
-        }
+        const bas = document.getElementById('istat-baslangic').value;
+        const bit = document.getElementById('istat-bitis-tarih').value;
+        const aralik = grafikAraligi(aralikVal, bas, bit);
+        const ozel = aralikVal === 'ozel';
+        const sinir = aralikVal === '0' || (ozel && !bas) ? null : new Date(aralik.ilk).toISOString();
+        const sinirBitis = new Date(aralik.son).toISOString();
+        const aralikMetinKisa = ozel
+            ? (bas && bit ? `${bas} – ${bit}` : bas ? `${bas} sonrası` : bit ? `${bit} öncesi` : 'Özel')
+            : aralikVal === '0' ? 'Tüm zamanlar' : aralikVal === '1' ? 'Son 24 saat' : `Son ${aralikVal} gün`;
 
         const HARF_LISTESI = ['AA','BA','BB','CB','CC','DC','DD','FD','FF'];
         const HARF_CLR = { AA:'#28a745',BA:'#5cb85c',BB:'#82ca9c',CB:'#007bff',CC:'#17a2b8',DC:'#fd7e14',DD:'#ffc107',FD:'#dc3545',FF:'#a21427' };
@@ -265,7 +315,10 @@ async function istatistikleriYukle() {
         const sistemCountRler = digerCountRler.slice(HARF_LISTESI.length, HARF_LISTESI.length + SISTEM_LISTESI.length);
         const fakulteTuruCountRler = digerCountRler.slice(HARF_LISTESI.length + SISTEM_LISTESI.length);
 
-        const c = r => r?.status==='fulfilled' ? (r.value?.count||0) : 0;
+        const c = r => {
+            if (r.status === 'rejected') throw r.reason;
+            return Number(r.value.count || 0);
+        };
         const toplam       = c(countR);
         const sekmeler     = { harf:c(harfR), gerekli:c(gerekliR), senaryo:c(senaryoR), ano:c(anoR) };
         const mobilSayisi  = c(mobilR), masaustuSayisi = c(masaustuR), final45 = c(final45R);
@@ -288,10 +341,10 @@ async function istatistikleriYukle() {
         // ── 2. Tek RPC çağrısı — tüm ağır hesaplamalar DB'de ──
         const rpcParams = { p_admin_token: adminToken() };
         if (sinir) rpcParams.sinir_tarihi = sinir;
-        if (sinirBitis) rpcParams.sinir_bitis = sinirBitis;
+        if (ozel && bit) rpcParams.sinir_bitis = sinirBitis;
         let { data: fnData, error: fnErr } = await sb.rpc('istatistik_ozet', rpcParams);
         let bitisTarihiUyarisi = false;
-        if (fnErr && fnErr.message && fnErr.message.includes('istatistik_ozet') && sinirBitis) {
+        if (fnErr && fnErr.message && fnErr.message.includes('istatistik_ozet') && rpcParams.sinir_bitis) {
             // DB'de henüz (sinir_tarihi, sinir_bitis) ikilisini birlikte kabul eden bir fonksiyon
             // tanımı yok (PGRST202). Panel tamamen kırılmasın diye sadece başlangıç sınırıyla tekrar dene.
             const tekParamRes = await sb.rpc('istatistik_ozet', sinir ? { p_admin_token: adminToken(), sinir_tarihi: sinir } : { p_admin_token: adminToken() });
@@ -329,18 +382,11 @@ async function istatistikleriYukle() {
         const haftaBantlar = Array.from({length:7},  (_,i) => gunDagilim[i]  || 0);
 
         // ── 3. Günlük trend ──
-        // Tüm zamanlar seçiliyse son 30 gün, aksi halde seçilen aralık kadar gün göster
-        const aralik = aralikVal === 'ozel' ? 30 : (parseInt(aralikVal) || 0);
-        const gunSayisi2 = aralik > 0 ? Math.min(aralik, 365) : 30;
-        const gunlukSinirTarih = new Date(); gunlukSinirTarih.setDate(gunlukSinirTarih.getDate() - gunSayisi2);
-        const gunlukSinirStr = aralikVal === 'ozel' && sinir ? sinir : gunlukSinirTarih.toISOString();
-        const { data: gunlukData, error: gunlukErr } = await sb.rpc('admin_hesaplama_tarihleri', {
-            p_admin_token: adminToken(), p_baslangic: gunlukSinirStr, p_bitis: sinirBitis
-        });
-        if (gunlukErr) { if (oturumSuresiDolduMuKontrolEt(gunlukErr.message)) return; throw gunlukErr; }
-        const gunSayac = {};
-        for(let i=gunSayisi2-1;i>=0;i--) { const d=new Date(); d.setDate(d.getDate()-i); gunSayac[d.toISOString().slice(0,10)]=0; }
-        (gunlukData||[]).forEach(r => { const g=r.olusturulma_tarihi?.slice(0,10); if(g&&gunSayac[g]!==undefined) gunSayac[g]++; });
+        const [gunSayac, zGunSayac] = await Promise.all([
+            gunlukSeri('hesaplama_loglari', aralik, gecerliMi),
+            gunlukSeri('sayfa_goruntuleme', aralik, gecerliMi)
+        ]);
+        if (!gecerliMi()) return;
 
         // ── 4. Ziyaretçi verileri ──
         let ziyaretciToplam=0, ziyaretciMobil=0, topReferrerler=[];
@@ -492,9 +538,6 @@ async function istatistikleriYukle() {
         `;
 
         // ── GRAFİKLER ──
-        const CHART_IDS = ['sekmeChart','harfChart','cihazChart','gunlukChart','saatChart','haftaChart','hedefChart','ortChart','vizeHedefChart','referrerChart'];
-        CHART_IDS.forEach(id => { if(chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; } });
-
         chartInstances['sekmeChart'] = new Chart(document.getElementById('sekmeChart'), {
             type: 'bar',
             data: { labels: ['Harf Notu','Gerekli Final','Senaryo','Dönem Ort.'],
@@ -530,9 +573,8 @@ async function istatistikleriYukle() {
         ].map(c=>`<div class="cihaz-legend-item"><span class="cihaz-legend-renk" style="background:${c.renk}"></span><span>${c.label}: <strong>${c.sayi.toLocaleString('tr-TR')}</strong></span></div>`).join('');
 
         // Günlük trend — DD.MM formatı
-        const gunlukBaslikMetin = aralikVal === '0'
-            ? `Son 30 Gün — Günlük Hesaplama Sayısı`
-            : `${aralikMetinKisa} — Günlük Hesaplama Sayısı`;
+        const gunlukDonem = sinir ? aralikMetinKisa : (ozel && bit ? `${bit} tarihine kadar son 30 gün` : 'Son 30 Gün');
+        const gunlukBaslikMetin = `${gunlukDonem} — Günlük Hesaplama Sayısı`;
         document.getElementById('gunluk-baslik').textContent = gunlukBaslikMetin;
         const gunlukEtiketler = Object.keys(gunSayac).map(d => { const [,ay,gun]=d.split('-'); return `${gun}.${ay}`; });
         chartInstances['gunlukChart'] = new Chart(document.getElementById('gunlukChart'), {
@@ -606,39 +648,22 @@ async function istatistikleriYukle() {
             });
         }
 
-        // ── Ziyaretçi günlük trendi ──
-        try {
-            const trendGunSayisi = aralikVal === 'ozel' ? 30 : (aralik > 0 ? Math.min(aralik, 365) : 30);
-            const trendSinirTarih = new Date(); trendSinirTarih.setDate(trendSinirTarih.getDate() - trendGunSayisi);
-            const trendSinirStr = aralikVal === 'ozel' && sinir ? sinir : trendSinirTarih.toISOString();
-            const { data: zTrendData } = await sb.rpc('admin_sayfa_tarihleri', {
-                p_admin_token: adminToken(), p_baslangic: trendSinirStr, p_bitis: sinirBitis
-            });
-            if (!gecerliMi()) return;
-            // Not: eskiden bu destroy çağrısı yalnızca "veri varsa" dalının içindeydi — filtre
-            // ziyaretçi kaydı olmayan bir aralığa değiştirilince önceki (artık geçersiz) grafik
-            // silinmeden ekranda kalıyordu. Artık veri olsun olmasın önce eski grafik temizleniyor.
-            if (chartInstances['ziyaretciTrendChart']) { chartInstances['ziyaretciTrendChart'].destroy(); chartInstances['ziyaretciTrendChart'] = null; }
-            if (zTrendData && zTrendData.length > 0) {
-                const zGunSayac = {};
-                for(let i=trendGunSayisi-1;i>=0;i--) { const d=new Date(); d.setDate(d.getDate()-i); zGunSayac[d.toISOString().slice(0,10)]=0; }
-                zTrendData.forEach(r => { const g=r.olusturulma_tarihi?.slice(0,10); if(g&&zGunSayac[g]!==undefined) zGunSayac[g]++; });
-                const zEtiketler = Object.keys(zGunSayac).map(d => { const [,ay,gun]=d.split('-'); return `${gun}.${ay}`; });
-                chartInstances['ziyaretciTrendChart'] = new Chart(document.getElementById('ziyaretciTrendChart'), {
-                    type: 'line',
-                    data: { labels: zEtiketler,
-                        datasets: [{ label:'Ziyaretçi', data:Object.values(zGunSayac), borderColor:'#17c964', backgroundColor:'rgba(23,201,100,0.1)', fill:true, tension:0.4, pointRadius:3 }] },
-                    options: { plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: i => ` ${i.raw.toLocaleString('tr-TR')} ziyaretçi` } } },
-                        scales:{ x:{ticks:{color:'#71717a',maxTicksLimit:10},grid:{color:'#e4e4e7'}}, y:{ticks:{color:'#71717a'},grid:{color:'#e4e4e7'},beginAtZero:true} } }
-                });
-            }
-        } catch(e) {}
+        const ziyaretciTuval = document.getElementById('ziyaretciTrendChart');
+        ziyaretciTuval.previousElementSibling.textContent = `${gunlukDonem} — Günlük Ziyaretçi Trendi`;
+        chartInstances['ziyaretciTrendChart'] = new Chart(ziyaretciTuval, {
+            type: 'line',
+            data: { labels: gunlukEtiketler,
+                datasets: [{ label:'Ziyaretçi', data:Object.values(zGunSayac), borderColor:'#17c964', backgroundColor:'rgba(23,201,100,0.1)', fill:true, tension:0.2, pointRadius:3 }] },
+            options: { plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: i => ` ${i.raw.toLocaleString('tr-TR')} ziyaretçi` } } },
+                scales:{ x:{ticks:{color:'#71717a',maxTicksLimit:10},grid:{color:'#e4e4e7'}}, y:{ticks:{color:'#71717a'},grid:{color:'#e4e4e7'},beginAtZero:true} } }
+        });
 
     } catch(e) {
         // Bu da diğer tüm DOM-mutasyon noktaları gibi gecerliMi() ile korunmalı — yoksa bayat
         // (stale) bir istekten gelen hata, daha yeni ve başarılı bir isteğin çizdiği ekranın
         // üzerine "⚠️ Hata" mesajı yazabilir.
         if (!gecerliMi()) return;
+        if (oturumSuresiDolduMuKontrolEt(e.message)) return;
         console.error('İstatistik hatası:', e);
         document.getElementById('stat-kartlar').innerHTML = `<div style="color:var(--red);padding:12px;font-size:0.9em;">⚠️ Hata: ${escHtml(e.message)}</div>`;
     }

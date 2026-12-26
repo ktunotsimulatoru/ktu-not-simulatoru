@@ -1447,6 +1447,7 @@ main { margin-top: 1.5rem; }
     margin-bottom: 1rem;
 }
 .modal-secim .form-group { margin-bottom: 0.8rem; }
+.dv-alan { position: relative; }
 #dv-durum { color: var(--small-text); font-size: .84rem; margin-bottom: 8px; }
 #dv-durum:empty, .modal-secim [hidden] { display: none; }
 .dv-sec, .dv-liste button {
@@ -1466,7 +1467,7 @@ main { margin-top: 1.5rem; }
     cursor: pointer;
 }
 .dv-sec span:first-child, .dv-liste button span:first-child { flex: 1; overflow-wrap: anywhere; }
-.dv-sec, .dv-panel input {
+.dv-sec {
     border: 1px solid var(--input-border);
     border-radius: var(--radius-sm);
     background: var(--input-bg);
@@ -1484,21 +1485,20 @@ main { margin-top: 1.5rem; }
 .dv-sec[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
 .dv-sec[aria-expanded=true], .dv-sec:enabled:hover { border-color: var(--input-focus-border); }
 .dv-panel {
-    margin-top: 6px;
+    position: absolute;
+    z-index: 5;
+    inset: calc(100% + 6px) 0 auto;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--main-bg);
     padding: 6px;
     border: 1px solid var(--input-border);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-md);
 }
-.dv-panel input {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 9px 12px;
-    margin-bottom: 5px;
-    font: inherit;
-    color: var(--input-text);
-}
-.dv-liste { max-height: min(32vh, 260px); overflow-y: auto; color: var(--small-text); }
+.dv-panel.dv-yukari { inset: auto 0 calc(100% + 6px); }
+.dv-liste { color: var(--small-text); }
 .dv-liste button { border-radius: var(--radius-sm); font-size: .87rem; }
 .dv-liste button:hover { background: var(--tab-hover-bg); }
 .dv-liste button[aria-pressed=true] { background: var(--result-bg); font-weight: 600; }
