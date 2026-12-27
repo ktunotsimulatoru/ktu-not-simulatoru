@@ -214,16 +214,41 @@ function grafikAraligi(secim, bas, bit, simdi = Date.now()) {
     return { ilk, son, gunler };
 }
 
+// Aynı yönetici oturumundaki okumalar DB'de aynı oturum satırını güncelliyor.
+// Filtre değiştiğinde sırada bekleyen eski sorguları göndermeden bırak.
+const istatistikSirasi = [];
+let etkinOkuma = 0;
+function istatistikOkuyucu(gecerliMi) {
+    return async (ad, parametreler, hazirla = sorgu => sorgu) => {
+        if (etkinOkuma >= 3) await new Promise(resolve => istatistikSirasi.push(resolve));
+        else etkinOkuma++;
+        try {
+            for (let deneme = 0; deneme < 3; deneme++) {
+                if (!gecerliMi()) throw new Error('Filtre değişti');
+                const sonuc = await hazirla(sb.rpc(ad, parametreler));
+                const hata = sonuc.error;
+                if (deneme === 2 || !hata || !(hata.code === '57014' || /timeout/i.test(hata.message))) return sonuc;
+                await new Promise(resolve => setTimeout(resolve, 400 * (deneme + 1)));
+            }
+        } finally {
+            const sonraki = istatistikSirasi.shift();
+            if (sonraki) sonraki();
+            else etkinOkuma--;
+        }
+    };
+}
+
 // Günlük seriyi kartlardaki bağımsız toplamla denetle. Bazı eski tarih
 // fonksiyonları kendi içinde de satır sınırı uygulayabiliyor.
 async function gunlukSeri(tablo, aralik, gecerliMi) {
+    const oku = istatistikOkuyucu(gecerliMi);
     const { ilk, son, gunler } = aralik;
     const sayac = Object.fromEntries(gunler.map(g => [g, 0]));
     const params = (a, b) => ({
         p_admin_token: adminToken(), p_baslangic: new Date(a).toISOString(), p_bitis: new Date(b).toISOString()
     });
     async function say(a,b) {
-        const {data, error} = await sb.rpc('admin_log_sayisi', { ...params(a,b), p_tablo: tablo, p_filtre: {} });
+        const {data, error} = await oku('admin_log_sayisi', { ...params(a,b), p_tablo: tablo, p_filtre: {} });
         if (error || data == null) throw error || new Error('Günlük toplam alınamadı.');
         return Number(data);
     }
@@ -233,8 +258,8 @@ async function gunlukSeri(tablo, aralik, gecerliMi) {
     // Çok yoğun dönemlerde binlerce tarih indirmek yerine doğrudan günleri say.
     while (okunan < toplam && toplam <= gunler.length * 1000) {
         if (!gecerliMi()) return null;
-        const {data, error} = await sb.rpc(rpc, params(ilk,son))
-            .order('olusturulma_tarihi').range(okunan, okunan + 999);
+        const {data, error} = await oku(rpc, params(ilk,son), sorgu =>
+            sorgu.order('olusturulma_tarihi').range(okunan, okunan + 999));
         if (error || !Array.isArray(data) || !data.length) break;
         for (const row of data) {
             const t = Date.parse(row.olusturulma_tarihi);
@@ -257,6 +282,7 @@ async function gunlukSeri(tablo, aralik, gecerliMi) {
 async function istatistikleriYukle() {
     const buIstek = ++istatistikIstekSayaci;
     const gecerliMi = () => buIstek === istatistikIstekSayaci;
+    const oku = istatistikOkuyucu(gecerliMi);
     const CHART_IDS = ['sekmeChart','harfChart','cihazChart','gunlukChart','saatChart','haftaChart','hedefChart','ortChart','vizeHedefChart','referrerChart','ziyaretciTrendChart'];
     CHART_IDS.forEach(id => { if(chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; } });
 
@@ -270,7 +296,7 @@ async function istatistikleriYukle() {
         const aralik = grafikAraligi(aralikVal, bas, bit);
         const ozel = aralikVal === 'ozel';
         const sinir = aralikVal === '0' || (ozel && !bas) ? null : new Date(aralik.ilk).toISOString();
-        const sinirBitis = new Date(aralik.son).toISOString();
+        const sinirBitis = ozel && bit ? new Date(aralik.son).toISOString() : null;
         const aralikMetinKisa = ozel
             ? (bas && bit ? `${bas} – ${bit}` : bas ? `${bas} sonrası` : bit ? `${bit} öncesi` : 'Özel')
             : aralikVal === '0' ? 'Tüm zamanlar' : aralikVal === '1' ? 'Son 24 saat' : `Son ${aralikVal} gün`;
@@ -283,7 +309,7 @@ async function istatistikleriYukle() {
         // yardımcılar artık doğrudan tablo sorgusu yerine admin_log_sayisi RPC'sini çağırıyor,
         // ama geriye dönen şekil ({count: N}) aynı kaldığı için aşağıdaki c(r) okuma kodu
         // değişmeden çalışıyor.
-        const adminSayi = (tablo, filtre) => sb.rpc('admin_log_sayisi', {
+        const adminSayi = (tablo, filtre) => oku('admin_log_sayisi', {
             p_admin_token: adminToken(), p_tablo: tablo, p_filtre: filtre || {},
             p_baslangic: sinir, p_bitis: sinirBitis
         }).then(({ data, error }) => {
@@ -342,12 +368,12 @@ async function istatistikleriYukle() {
         const rpcParams = { p_admin_token: adminToken() };
         if (sinir) rpcParams.sinir_tarihi = sinir;
         if (ozel && bit) rpcParams.sinir_bitis = sinirBitis;
-        let { data: fnData, error: fnErr } = await sb.rpc('istatistik_ozet', rpcParams);
+        let { data: fnData, error: fnErr } = await oku('istatistik_ozet', rpcParams);
         let bitisTarihiUyarisi = false;
         if (fnErr && fnErr.message && fnErr.message.includes('istatistik_ozet') && rpcParams.sinir_bitis) {
             // DB'de henüz (sinir_tarihi, sinir_bitis) ikilisini birlikte kabul eden bir fonksiyon
             // tanımı yok (PGRST202). Panel tamamen kırılmasın diye sadece başlangıç sınırıyla tekrar dene.
-            const tekParamRes = await sb.rpc('istatistik_ozet', sinir ? { p_admin_token: adminToken(), sinir_tarihi: sinir } : { p_admin_token: adminToken() });
+            const tekParamRes = await oku('istatistik_ozet', sinir ? { p_admin_token: adminToken(), sinir_tarihi: sinir } : { p_admin_token: adminToken() });
             fnData = tekParamRes.data; fnErr = tekParamRes.error;
             if (!fnErr) bitisTarihiUyarisi = true;
         }
@@ -381,40 +407,18 @@ async function istatistikleriYukle() {
         const gunAdlar     = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
         const haftaBantlar = Array.from({length:7},  (_,i) => gunDagilim[i]  || 0);
 
-        // ── 3. Günlük trend ──
-        const [gunSayac, zGunSayac] = await Promise.all([
-            gunlukSeri('hesaplama_loglari', aralik, gecerliMi),
-            gunlukSeri('sayfa_goruntuleme', aralik, gecerliMi)
-        ]);
         if (!gecerliMi()) return;
 
-        // ── 4. Ziyaretçi verileri ──
-        let ziyaretciToplam=0, ziyaretciMobil=0, topReferrerler=[];
-        try {
-            const [ztR, zmR] = await Promise.all([
-                adminSayi('sayfa_goruntuleme', {}),
-                adminSayi('sayfa_goruntuleme', {is_mobile:true})
-            ]);
-            ziyaretciToplam = ztR.count||0;
-            ziyaretciMobil  = zmR.count||0;
-            // Referrer: sayfalama ile tümünü çek
-            const refSayac={};
-            let refSayfa=0, refLimit=1000;
-            while(true) {
-                const { data: refData, error: refErr } = await sb.rpc('admin_sayfa_referrerlari', {
-                    p_admin_token: adminToken(), p_baslangic: sinir, p_bitis: sinirBitis,
-                    p_limit: refLimit, p_offset: refSayfa*refLimit
-                });
-                if (refErr) { if (oturumSuresiDolduMuKontrolEt(refErr.message)) return; throw refErr; }
-                if(!refData || !refData.length) break;
-                refData.forEach(r => { const ref=r.referrer||'direkt'; refSayac[ref]=(refSayac[ref]||0)+1; });
-                if(refData.length < refLimit) break;
-                refSayfa++;
-            }
-            topReferrerler = Object.entries(refSayac).sort((a,b)=>b[1]-a[1]).slice(0,8);
-        } catch(e) {}
+        // ── 3. Ziyaretçi verileri ──
+        const [ztR, zmR] = await Promise.all([
+            adminSayi('sayfa_goruntuleme', {}),
+            adminSayi('sayfa_goruntuleme', {is_mobile:true})
+        ]);
+        const ziyaretciToplam = ztR.count || 0;
+        const ziyaretciMobil = zmR.count || 0;
 
-        // ── 5. Ara Sınav Hesaplama Yöntemi kullanımı — sistem bazında (Tek Not Girişi /
+
+        // ── 4. Ara Sınav Hesaplama Yöntemi kullanımı — sistem bazında (Tek Not Girişi /
         // Detaylı Giriş / Mezuniyet Sınavı). 'giris_yontemi' sütunu henüz eklenmediyse
         // (migration çalıştırılmadıysa) sorgular hatasız biçimde 0 döner, panel kırılmaz.
         const [
@@ -431,7 +435,7 @@ async function istatistikleriYukle() {
             mutlak: { tek: c(mTekR), detayli: c(mDetayliR), mezuniyet: c(mMezuniyetR) }
         };
 
-        // ── 6. Mezuniyet Sınavı'na özgü istatistik ──
+        // ── 5. Mezuniyet Sınavı'na özgü istatistik ──
         // Bilinçli olarak "Ort. Final Notu" / "Ort. Vize Notu" gibi genel sınav istatistiklerine
         // KARIŞTIRILMIYOR (mezuniyet sınavının ara sınav/final ayrımı olmadığından karşılaştırılabilir
         // bir "final notu" değildir) — kendi sinav_notu sütunundan, ayrı bir kart olarak hesaplanır.
@@ -442,7 +446,7 @@ async function istatistikleriYukle() {
             const GECEN_NOTLAR = ['AA','BA','BB','CB','CC'];
             let mezSayfa = 0, mezLimit = 1000, mezSatirlar = [];
             while (true) {
-                const { data: mezData, error: mezErr } = await sb.rpc('admin_mezuniyet_kayitlari', {
+                const { data: mezData, error: mezErr } = await oku('admin_mezuniyet_kayitlari', {
                     p_admin_token: adminToken(), p_baslangic: sinir, p_bitis: sinirBitis,
                     p_limit: mezLimit, p_offset: mezSayfa*mezLimit
                 });
@@ -572,19 +576,6 @@ async function istatistikleriYukle() {
             {label:'Bilinmiyor',sayi:mobilBilinmiyor,renk:'#a1a1aa'}
         ].map(c=>`<div class="cihaz-legend-item"><span class="cihaz-legend-renk" style="background:${c.renk}"></span><span>${c.label}: <strong>${c.sayi.toLocaleString('tr-TR')}</strong></span></div>`).join('');
 
-        // Günlük trend — DD.MM formatı
-        const gunlukDonem = sinir ? aralikMetinKisa : (ozel && bit ? `${bit} tarihine kadar son 30 gün` : 'Son 30 Gün');
-        const gunlukBaslikMetin = `${gunlukDonem} — Günlük Hesaplama Sayısı`;
-        document.getElementById('gunluk-baslik').textContent = gunlukBaslikMetin;
-        const gunlukEtiketler = Object.keys(gunSayac).map(d => { const [,ay,gun]=d.split('-'); return `${gun}.${ay}`; });
-        chartInstances['gunlukChart'] = new Chart(document.getElementById('gunlukChart'), {
-            type: 'line',
-            data: { labels: gunlukEtiketler,
-                datasets: [{ label:'Hesaplama', data:Object.values(gunSayac), borderColor:'#006FEE', backgroundColor:'rgba(0,111,238,0.1)', fill:true, tension:0.4, pointRadius:3 }] },
-            options: { plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: i => ` ${i.raw.toLocaleString('tr-TR')} hesaplama` } } },
-                scales:{ x:{ticks:{color:'#71717a',maxTicksLimit:10},grid:{color:'#e4e4e7'}}, y:{ticks:{color:'#71717a'},grid:{color:'#e4e4e7'},beginAtZero:true} } }
-        });
-
         chartInstances['saatChart'] = new Chart(document.getElementById('saatChart'), {
             type: 'bar',
             data: { labels: Array.from({length:24},(_,i)=>`${i}:00`),
@@ -638,7 +629,32 @@ async function istatistikleriYukle() {
             });
         }
 
-        if(topReferrerler.length > 0) {
+        const gunlukDonem = sinir ? aralikMetinKisa : (ozel && bit ? `${bit} tarihine kadar son 30 gün` : 'Son 30 Gün');
+        await Promise.all([
+            kaynakGrafik().catch(e => {
+                if (gecerliMi()) console.error('Ziyaret kaynakları yüklenemedi', e);
+            }),
+            gunlukGrafik('hesaplama_loglari', 'gunlukChart', 'Günlük Hesaplama Sayısı', 'Hesaplama', '#006FEE'),
+            gunlukGrafik('sayfa_goruntuleme', 'ziyaretciTrendChart', 'Günlük Ziyaretçi Trendi', 'Ziyaretçi', '#17c964')
+        ]);
+
+        async function kaynakGrafik() {
+            // Referrer: sayfalama ile tümünü çek
+            const refSayac={};
+            let refSayfa=0, refLimit=1000;
+            while(true) {
+                const { data: refData, error: refErr } = await oku('admin_sayfa_referrerlari', {
+                    p_admin_token: adminToken(), p_baslangic: sinir, p_bitis: sinirBitis,
+                    p_limit: refLimit, p_offset: refSayfa*refLimit
+                });
+                if (refErr) { if (oturumSuresiDolduMuKontrolEt(refErr.message)) return; throw refErr; }
+                if(!refData || !refData.length) break;
+                refData.forEach(r => { const ref=r.referrer||'direkt'; refSayac[ref]=(refSayac[ref]||0)+1; });
+                if(refData.length < refLimit) break;
+                refSayfa++;
+            }
+            const topReferrerler = Object.entries(refSayac).sort((a,b)=>b[1]-a[1]).slice(0,8);
+            if (!gecerliMi() || !topReferrerler.length) return;
             chartInstances['referrerChart'] = new Chart(document.getElementById('referrerChart'), {
                 type: 'bar',
                 data: { labels:topReferrerler.map(r=>r[0]), datasets:[{ label:'Ziyaret', data:topReferrerler.map(r=>r[1]),
@@ -648,15 +664,33 @@ async function istatistikleriYukle() {
             });
         }
 
-        const ziyaretciTuval = document.getElementById('ziyaretciTrendChart');
-        ziyaretciTuval.previousElementSibling.textContent = `${gunlukDonem} — Günlük Ziyaretçi Trendi`;
-        chartInstances['ziyaretciTrendChart'] = new Chart(ziyaretciTuval, {
-            type: 'line',
-            data: { labels: gunlukEtiketler,
-                datasets: [{ label:'Ziyaretçi', data:Object.values(zGunSayac), borderColor:'#17c964', backgroundColor:'rgba(23,201,100,0.1)', fill:true, tension:0.2, pointRadius:3 }] },
-            options: { plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: i => ` ${i.raw.toLocaleString('tr-TR')} ziyaretçi` } } },
-                scales:{ x:{ticks:{color:'#71717a',maxTicksLimit:10},grid:{color:'#e4e4e7'}}, y:{ticks:{color:'#71717a'},grid:{color:'#e4e4e7'},beginAtZero:true} } }
-        });
+        async function gunlukGrafik(tablo, id, ad, etiket, renk) {
+            const tuval = document.getElementById(id);
+            const baslik = tuval.previousElementSibling;
+            const metin = `${gunlukDonem} — ${ad}`;
+            baslik.textContent = metin + ' · Yükleniyor…';
+            try {
+                const seri = await gunlukSeri(tablo, aralik, gecerliMi);
+                if (!gecerliMi()) return;
+                const labels = aralik.gunler.map(g => g.slice(8) + '.' + g.slice(5,7));
+                chartInstances[id] = new Chart(tuval, {
+                    type: 'line',
+                    data: { labels, datasets: [{ label: etiket, data: Object.values(seri), borderColor: renk,
+                        backgroundColor: renk + '1a', fill: true, tension: 0.2, pointRadius: 3 }] },
+                    options: {
+                        plugins: { legend: { display: false }, tooltip: { callbacks: {
+                            label: i => ` ${i.raw.toLocaleString('tr-TR')} ${etiket.toLocaleLowerCase('tr-TR')}`
+                        } } },
+                        scales: { x: { ticks: { maxTicksLimit: 10 } }, y: { beginAtZero: true } }
+                    }
+                });
+                baslik.textContent = metin;
+            } catch (e) {
+                if (!gecerliMi() || oturumSuresiDolduMuKontrolEt(e.message)) return;
+                baslik.textContent = metin + ' · Grafik yüklenemedi';
+                console.error(ad, e);
+            }
+        }
 
     } catch(e) {
         // Bu da diğer tüm DOM-mutasyon noktaları gibi gecerliMi() ile korunmalı — yoksa bayat

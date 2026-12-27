@@ -72,3 +72,51 @@ test('Panel filtre değişiminde eski grafikleri kaldırır ve iki seriyi aynı 
     assert.equal(eski.destroyed,true);
     for(const id of ['gunlukChart','ziyaretciTrendChart']) assert.deepEqual([...chartInstances[id].data.labels],['30.11','01.12']);
 });
+
+test('İlk açılışta üçten fazla okuma çalışmaz ve yalnızca zaman aşımına uğrayan sorgu tekrarlanır',async()=>{
+    let aktif=0, enFazla=0;
+    const denemeler = new Map();
+    const sb = {async rpc(ad) {
+        aktif++;
+        enFazla=Math.max(enFazla,aktif);
+        await new Promise(resolve=>setImmediate(resolve));
+        aktif--;
+        denemeler.set(ad,(denemeler.get(ad)||0)+1);
+        if(ad===0 && denemeler.get(ad)===1) return {error:{code:'57014',message:'statement timeout'}};
+        if(ad===1) return {error:{code:'42501',message:'yetkisiz'}};
+        return {data:ad};
+    }};
+    const oku=vm.runInNewContext(helpers+'\nistatistikOkuyucu(()=>true)',{sb,setTimeout:setImmediate});
+    const sonuc=await Promise.all(Array.from({length:28},(_,i)=>oku(i,{})));
+    assert.equal(enFazla,3);
+    assert.equal(denemeler.get(0),2);
+    assert.equal(sonuc[0].data,0);
+    assert.equal(denemeler.get(1),1);
+    assert.equal(sonuc[1].error.code,'42501');
+    assert.equal(denemeler.get(27),1);
+});
+
+test('Günlük ziyaretçi grafiği zaman aşımında diğer grafikler ve kartlar korunur',async()=>{
+    const elements={}, chartInstances={};
+    const document={getElementById(id){return elements[id]??={value:'',previousElementSibling:{}};}};
+    document.getElementById('istat-aralik').value='0';
+    let deneme=0;
+    const context={
+        document,chartInstances,istatistikIstekSayaci:0,adminToken:()=> 'test',
+        adminYetkisizIseGirisEkraninaDon:()=>false,oturumSuresiDolduMuKontrolEt:()=>false,
+        escHtml:String,console:{error(){}},setTimeout:setImmediate,
+        Chart:class{constructor(el,cfg){this.data=cfg.data;}},
+        sb:{async rpc(name,p){
+            if(name==='admin_log_sayisi' && p.p_tablo==='sayfa_goruntuleme' && p.p_baslangic){
+                deneme++;
+                return {error:{code:'57014',message:'statement timeout'}};
+            }
+            return {data:name==='admin_log_sayisi'?0:name==='istatistik_ozet'?{}:[]};
+        }}
+    };
+    await vm.runInNewContext(source.slice(source.indexOf('const GUN_MS ='),source.indexOf('async function dersleriYukle()'))+'\nistatistikleriYukle()',context);
+    assert.equal(deneme,3);
+    assert.match(elements['stat-kartlar'].innerHTML,/stat-karti/);
+    assert.ok(chartInstances.gunlukChart);
+    assert.match(elements.ziyaretciTrendChart.previousElementSibling.textContent,/yüklenemedi/);
+});

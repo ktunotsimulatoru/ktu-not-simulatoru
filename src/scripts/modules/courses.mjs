@@ -455,7 +455,7 @@ async function modalAc(formTipi) {
     kutular.forEach(k => k.kapat());
     const durum = document.getElementById('dv-durum');
     const istek = ++sayimIstegi;
-    durum.textContent = 'Çan paylaşımı sayıları yükleniyor…';
+    durum.textContent = '';
     const sayim = paylasimSayilari(getSupabase()).catch(() => null);
     await modalFakulteleriHazirla();
     kutulariGuncelle();
