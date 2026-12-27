@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data:; connect-src 'self' https://tsfscfgwbmiouptsljyi.supabase.co wss://tsfscfgwbmiouptsljyi.supabase.co https://not-kutusu.elements0.workers.dev; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw=='; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data:; connect-src 'self' https://tsfscfgwbmiouptsljyi.supabase.co wss://tsfscfgwbmiouptsljyi.supabase.co https://not-kutusu.elements0.workers.dev; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff
@@ -22,5 +22,9 @@
   Cache-Control: public, max-age=31536000, immutable
 
 /panel-mtas-7f5t.html
-  Cache-Control: private, no-store
+  Cache-Control: private, no-store, no-transform
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/panel-mtas-7f5t
+  Cache-Control: private, no-store, no-transform
   X-Robots-Tag: noindex, nofollow, noarchive

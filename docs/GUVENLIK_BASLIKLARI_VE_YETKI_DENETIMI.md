@@ -8,7 +8,8 @@ Son yerel denetim: **21 Eylül 2026**
 - Olaylar `data-nk-*` öznitelikleri ve sabit işlem izin listesi kullanan `event-bindings.js` üzerinden bağlandı.
 - Admin ve gizlilik sayfalarının inline script/style blokları ayrı dosyalara çıkarıldı.
 - Supabase JS ve Chart.js sürümleri `package-lock.json` ile sabitlendi ve site paketine yerel olarak dahil edildi; tarayıcı artık JavaScript CDN'ine bağlanmıyor.
-- `script-src 'self'` kullanan CSP eklendi. Cloudflare Web Analytics için yalnız resmi `beacon.min.js` yolu ayrıca izinlidir; `unsafe-inline` ve `unsafe-eval` script izni yoktur.
+- Cloudflare Web Analytics betiği için hem tam sürüm adresi hem SHA-512 özeti ayrı CSP kurallarıyla doğrulanır. Admin paneli yalnız yerel betikleri çalıştırır.
+- Cloudflare sürümü değişince yayındaki betik adresini ve `integrity` değerini kontrol edin. Dosyanın SHA-512 özetini bağımsız hesaplayıp karşılaştırın. Eşleşirse `tools/security-config.cjs` içindeki adresi ve özeti, ayrıca `public/_headers` içindeki özeti birlikte güncelleyin. Alan adı geneline izin vermeyin.
 - Statik sunucu için `public/_headers`, Worker yanıtları için güvenlik başlıkları eklendi.
 - Derleme, inline olay/script/style bloğu veya harici JavaScript görürse durur.
 

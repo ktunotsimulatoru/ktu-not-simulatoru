@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { renderPage } = require('../tools/templates.cjs');
-const { HEADER_CSP, META_CSP } = require('../tools/security-config.cjs');
+const { HEADER_CSP, META_CSP, SCRIPT_ORIGIN_CSP } = require('../tools/security-config.cjs');
 
 test('HTML çalıştırılabilir inline script, inline olay ve harici JavaScript içermez', () => {
     for (const name of fs.readdirSync('src/pages').filter(name => name.endsWith('.html'))) {
@@ -30,13 +30,25 @@ test('CSP script için unsafe-inline ve unsafe-eval açmaz; temel başlıklar va
     const csp = headers.match(/Content-Security-Policy:\s*([^\r\n]+)/)[1];
     assert.equal(csp, HEADER_CSP);
     assert.match(csp, /script-src 'self'/);
-    assert.match(csp, /script-src[^;]*https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js/);
+    assert.match(csp, /script-src 'self' 'sha512-[A-Za-z0-9+/]{86}==';/);
+    assert.match(SCRIPT_ORIGIN_CSP, /^script-src 'self' https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/v[a-f0-9]+$/);
     assert.match(csp, /connect-src[^;]*'self'/);
     assert.doesNotMatch(csp, /script-src[^;]*unsafe-(?:inline|eval)/);
     for (const name of ['default-src', 'base-uri', 'object-src', 'frame-ancestors', 'form-action', 'connect-src'])
         assert.match(csp, new RegExp(`(?:^|; )${name} `));
     for (const name of ['Strict-Transport-Security', 'Referrer-Policy', 'X-Content-Type-Options',
         'Permissions-Policy', 'Cross-Origin-Opener-Policy']) assert.match(headers, new RegExp(name + ':'));
+});
+
+test('Betik adresi ve bütünlük özeti ayrı kurallarla sınırlandırılır, panel yalnız yerel betik çalıştırır', () => {
+    for (const name of fs.readdirSync('src/pages').filter(name => name.endsWith('.html'))) {
+        const html = renderPage(fs.readFileSync(path.join('src/pages', name), 'utf8'));
+        const head = html.split('<script')[0];
+        const policies = [...head.matchAll(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/g)].map(m=>m[1]);
+        assert.ok(policies.includes(META_CSP), name);
+        assert.ok(policies.includes(SCRIPT_ORIGIN_CSP), name);
+        if (name.startsWith('panel-')) assert.ok(policies.includes("script-src 'self'"), name);
+    }
 });
 
 test('Olay köprüsündeki her işlem sabit izin listesinde bulunur', () => {

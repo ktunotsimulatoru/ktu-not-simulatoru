@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { META_CSP } = require('./security-config.cjs');
+const { META_CSP, SCRIPT_ORIGIN_CSP } = require('./security-config.cjs');
 const { ozellikleriOku, OZELLIK_ADLARI } = require('./ozellikler.cjs');
 const templateRoot = path.resolve(__dirname, '../src/templates');
 
@@ -33,6 +33,6 @@ function renderPage(source, stack = [], active = '', ozellikler = ozellikleriOku
     // account.mjs aynı işareti çalışma anında günceller.
     return rendered.replace(/<html\b([^>]*)>/i, (etiket, nitelikler) => /data-uyelik=/.test(nitelikler) ? etiket
         : `<html${nitelikler} data-uyelik="${ozellikler.uyelik ? 'acik' : 'kapali'}">`).replace(/(<meta\s+charset=[^>]+>)/i,
-        `$1\n    <meta http-equiv="Content-Security-Policy" content="${META_CSP}">`);
+        `$1\n    <meta http-equiv="Content-Security-Policy" content="${META_CSP}">\n    <meta http-equiv="Content-Security-Policy" content="${SCRIPT_ORIGIN_CSP}">`);
 }
 module.exports = { renderPage, kosullariCoz };
