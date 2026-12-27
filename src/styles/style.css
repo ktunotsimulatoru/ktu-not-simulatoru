@@ -56,6 +56,7 @@
 
 /* --- Renk Değişkenleri Tanımlama --- */
 :root {
+    --okunur-mavi: #0061d2; --kart-alt-metin: #63636c;
     /* HeroUI (v2) esinli tasarım dili — admin paneliyle aynı paleti kullanır:
        Primary #006FEE, Success #17c964, Danger #f31260, Warning #f5a524, zinc nötrleri. */
     --bg-color: #fafafa; --text-color: #18181b;
@@ -97,6 +98,7 @@
 
 /* --- Karanlık Mod Değişkenleri --- */
 [data-theme="dark"] {
+    --okunur-mavi: #58a6ff; --kart-alt-metin: #a1aab5;
     --bg-color: #0d1117; --text-color: #c9d1d9;
     --header-bg: #161b22; --header-text: #338ef7;
     --header-subtext: #8b949e; --header-border: #30363d; --main-bg: #161b22;
@@ -343,6 +345,13 @@ html.hs-auth-bekleniyor .hesap-buton::after {
 /* =============================================
    DUYURU BANDI
    ============================================= */
+/* Yalnızca yanıt beklenirken yer ayır. İçerik gelince yükseklik metne bağlıdır. */
+html[data-duyuru-bekleniyor] #dinamik-duyurular-wrapper:empty {
+    height: clamp(5.25rem, 30vw, 7rem);
+}
+html[data-duyuru-bekleniyor="2"] #dinamik-duyurular-wrapper:empty {
+    height: clamp(9.625rem, calc(22rem - 30vw), 15.5rem);
+}
 .duyuru-wrapper {
     max-width: 720px;
     margin: 1.5rem auto 0 auto;
@@ -360,7 +369,7 @@ html.hs-auth-bekleniyor .hesap-buton::after {
     background: linear-gradient(135deg, #1a3a70 0%, #0a2040 100%);
 }
 /* Duyuruya göre renk (yönetim panelinden seçilir; varsayılan mavi) */
-.duyuru-bandi.duyuru-renk-yesil { background: linear-gradient(135deg, #0f8a4f 0%, #0b6b3d 100%); }
+.duyuru-bandi.duyuru-renk-yesil { background: linear-gradient(135deg, #0b7342 0%, #095f36 100%); }
 .duyuru-bandi.duyuru-renk-turuncu { background: linear-gradient(135deg, #c2410c 0%, #9a3412 100%); }
 .duyuru-bandi.duyuru-renk-kirmizi { background: linear-gradient(135deg, #c81e1e 0%, #991b1b 100%); }
 .duyuru-bandi.duyuru-renk-mor { background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%); }
@@ -369,6 +378,7 @@ html.hs-auth-bekleniyor .hesap-buton::after {
 [data-theme="dark"] .duyuru-bandi.duyuru-renk-kirmizi { background: linear-gradient(135deg, #7f1d1d 0%, #4a0d0d 100%); }
 [data-theme="dark"] .duyuru-bandi.duyuru-renk-mor { background: linear-gradient(135deg, #4c1d95 0%, #2e1065 100%); }
 .duyuru-bandi[class*="duyuru-renk-"] .duyuru-link { color: #fff; }
+.duyuru-bandi[class*="duyuru-renk-"] .duyuru-tikla { color: #fff; }
 /* Özet satırı — tıklanabilir */
 .duyuru-ozet {
     display: flex;
@@ -381,7 +391,7 @@ html.hs-auth-bekleniyor .hesap-buton::after {
 }
 .duyuru-ozet:hover { background: rgba(255,255,255,0.05); }
 .duyuru-etiket {
-    background: rgba(255,255,255,0.2);
+    background: rgba(0,0,0,0.12);
     border-radius: 6px;
     padding: 1px 7px;
     font-weight: 700;
@@ -546,7 +556,7 @@ main {
     text-decoration: none;
 }
 .tab-button:hover { background-color: var(--tab-hover-bg); color: var(--tab-active-text); }
-.tab-button.active { font-weight: 700; color: var(--tab-active-text); border-bottom: 2px solid var(--tab-active-border); }
+.tab-button.active { font-weight: 700; color: var(--okunur-mavi); border-bottom: 2px solid var(--tab-active-border); }
 
 /* Sekme İçerikleri */
 .tab-content { display: none; padding: 30px 25px; }
@@ -646,7 +656,7 @@ button[type="submit"]:active { transform: scale(0.97); }
     color: var(--secim-vurgu-renk);
     font-weight: 700;
 }
-.sistem-karti-alt { font-weight: 400; font-size: 0.75em; color: var(--small-text); line-height: 1.2; }
+.sistem-karti-alt { font-weight: 400; font-size: 0.75em; color: var(--kart-alt-metin); line-height: 1.2; }
 .sistem-bilgi-btn {
     background: none;
     border: none;
@@ -866,7 +876,7 @@ button[type="submit"]:active { transform: scale(0.97); }
 
 /* Footer Stilleri */
 footer { text-align: center; margin-top: 3rem; padding: 1.5rem; font-size: 0.85em; color: var(--footer-text); border-top: 1px solid var(--footer-border); background-color: var(--footer-bg); position: relative; z-index: 1; }
-footer a { color: var(--header-text); text-decoration: none; }
+footer a { color: var(--okunur-mavi); text-decoration: none; }
 footer a:hover { text-decoration: underline; }
 .footer-logo { margin-bottom: 14px; }
 .footer-logo img { height: 34px; width: auto; }
@@ -1338,7 +1348,7 @@ main { margin-top: 1.5rem; }
     font-size: 0.9em;
     font-family: 'Poppins', sans-serif;
     font-weight: 600;
-    color: var(--content-title);
+    color: var(--okunur-mavi);
     cursor: pointer;
     margin-bottom: 1rem;
     transition: background 0.2s, border-color 0.2s;

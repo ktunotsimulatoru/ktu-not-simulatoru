@@ -28,4 +28,14 @@ function sbOnbellekYaz(anahtar, veri) {
         // Depolama dolu/engelli olabilir (gizli sekme vb.) — önbellek olmadan devam eder.
     }
 }
-export { sbOnbellekOku, sbOnbellekYaz };
+const DUYURU_DEPO = 'ktuDuyurularOnbellek';
+const DUYURU_SURE = 5 * 60 * 1000;
+const DUYURU_KAPATMA_ANAHTARI = 'ktu-kapatilan-duyurular-v2';
+function kapaliDuyuruIdleri(anahtar) {
+    try {
+        const yeniler = JSON.parse(localStorage.getItem(anahtar) || '[]');
+        const eskiler = JSON.parse(sessionStorage.getItem('kapatilanDuyurular') || '[]');
+        return [...new Set([...yeniler, ...eskiler].map(String))];
+    } catch { return []; }
+}
+export { sbOnbellekOku, sbOnbellekYaz, DUYURU_DEPO, DUYURU_SURE, DUYURU_KAPATMA_ANAHTARI, kapaliDuyuruIdleri };

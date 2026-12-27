@@ -1,7 +1,6 @@
-import { sbOnbellekOku, sbOnbellekYaz } from './cache.mjs';
+import { sbOnbellekOku, sbOnbellekYaz, DUYURU_DEPO, DUYURU_SURE, DUYURU_KAPATMA_ANAHTARI, kapaliDuyuruIdleri } from './cache.mjs';
 import { getSupabase } from './api.mjs';
 
-const DUYURU_KAPATMA_ANAHTARI = 'ktu-kapatilan-duyurular-v2';
 let duyuruKullaniciId = null;
 
 function duyuruDepoAnahtari() {
@@ -9,11 +8,7 @@ function duyuruDepoAnahtari() {
 }
 
 function kapatilanDuyurulariOku() {
-    try {
-        const yeniler = JSON.parse(localStorage.getItem(duyuruDepoAnahtari()) || '[]');
-        const eskiler = JSON.parse(sessionStorage.getItem('kapatilanDuyurular') || '[]');
-        return [...new Set([...yeniler, ...eskiler].map(String))];
-    } catch { return []; }
+    return kapaliDuyuruIdleri(duyuruDepoAnahtari());
 }
 
 function kapatilanDuyurulariYaz(idler) {
@@ -111,20 +106,20 @@ document.addEventListener('click', event => {
 
 async function dinamikDuyurulariYukle() {
     try {
-        const ONBELLEK_ANAHTARI = 'ktuDuyurularOnbellek';
-        const ONBELLEK_SURESI_MS = 5 * 60 * 1000; // 5 dk — admin yeni duyuru eklerse en geç bu sürede yansır
-
-        let data = sbOnbellekOku(ONBELLEK_ANAHTARI, ONBELLEK_SURESI_MS);
+        let data = sbOnbellekOku(DUYURU_DEPO, DUYURU_SURE);
         if (data === null) {
-            const sonuc = await getSupabase()
-                .from('duyurular')
-                .select('*')
-                .eq('aktif', true)
-                .order('olusturulma_tarihi', { ascending: false });
-
-            if (sonuc.error || !sonuc.data) return;
-            data = sonuc.data;
-            sbOnbellekYaz(ONBELLEK_ANAHTARI, data);
+            data = await window.ktuDuyuruIstegi;
+            delete window.ktuDuyuruIstegi;
+            if (!Array.isArray(data)) {
+                const sonuc = await getSupabase()
+                    .from('duyurular')
+                    .select('*')
+                    .eq('aktif', true)
+                    .order('olusturulma_tarihi', { ascending: false });
+                if (sonuc.error || !sonuc.data) return;
+                data = sonuc.data;
+            }
+            sbOnbellekYaz(DUYURU_DEPO, data);
         }
 
         if (data.length === 0) return;
@@ -156,6 +151,8 @@ async function dinamikDuyurulariYukle() {
 
     } catch (e) {
         // Sessizce geç
+    } finally {
+        delete document.documentElement.dataset.duyuruBekleniyor;
     }
 }
 export { dinamikDuyuruKapat, dinamikDuyuruToggle, dinamikDuyurulariYukle, duyuruRengi, DUYURU_RENKLERI, duyuruIcLinkDosyasi };

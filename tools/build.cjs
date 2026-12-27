@@ -117,6 +117,7 @@ async function main() {
     }
     const vendorOutputs = new Map();
     for (const [entry, output] of [
+        ['src/scripts/calculator-boot.mjs', 'calculator-boot.js'],
         ['src/scripts/vendor-supabase.mjs', 'vendor-supabase.js'],
         ['src/scripts/vendor-chart.mjs', 'vendor-chart.js']
     ]) {
