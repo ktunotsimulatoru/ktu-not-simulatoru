@@ -190,7 +190,7 @@ function istatistikleriGoster(toplam, sekmeler, topHarfler, topVize, topFinal, h
                     <span>Harf Notu: <strong>${sekmeler.harf.toLocaleString('tr-TR')}</strong></span>
                     <span>Gerekli Final: <strong>${sekmeler.gerekli.toLocaleString('tr-TR')}</strong></span>
                     <span>Senaryo: <strong>${sekmeler.senaryo.toLocaleString('tr-TR')}</strong></span>
-                    <span>AGNO: <strong>${sekmeler.ano.toLocaleString('tr-TR')}</strong></span>
+                    <span title="Eski ANO, hızlı hesap ve dönem dönem AGNO dahil">AGNO: <strong>${sekmeler.ano.toLocaleString('tr-TR')}</strong></span>
                 </div>
             </div>
             <div class="stat-blok">

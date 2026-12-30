@@ -2975,7 +2975,7 @@ function rekorlariCiz(veri) {
         ${Object.entries({harf:'Harf Notu', gerekli:'Gerekli Final', senaryo:'Senaryolar', agno:'AGNO'})
             .map(([tur, ad]) => kart(tur, ad, 'hesaplama', veri.araclar?.[tur] || [])).join('')}
     </div>
-    <p class="rekor-bilgi">AGNO toplamına eski ANO, hızlı hesap ve dönem dönem oluşturulan transkriptler dahildir. Bir transkript ilk hesaplandığı gün sayılır. Not değişiklikleri sayıyı artırmaz.</p>
+    <p class="rekor-bilgi">AGNO toplamına eski ANO, hızlı hesap ve dönem dönem oluşturulan transkriptler dahildir. Her yeni transkript ilk hesaplandığı gün bir kez sayılır. Aynı transkriptteki not değişiklikleri sayıyı artırmaz.</p>
     <p class="rekor-bilgi">Sıralamalar kayıtlı işlemleri sayar. Aynı kişinin tekrarları dahildir. Eşit sayılarda daha yakın tarih önce gelir. Ders ve çan sayıları, sayaçların devreye girdiği tarihten itibaren geçerlidir.</p>`;
 }
 
