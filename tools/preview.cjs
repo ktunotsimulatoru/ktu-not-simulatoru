@@ -8,11 +8,31 @@ const port = Number(process.env.NK_PREVIEW_PORT || 4173);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('Geçersiz önizleme portu');
 if (!fs.existsSync(path.join(root, 'index.html'))) throw new Error('Önce npm run build çalıştırın.');
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-    '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.pdf': 'application/pdf' };
+    '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.webp':'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.pdf': 'application/pdf' };
 const stub = `(() => {
  const empty = { data: [], error: null, count: 0 };
  const query = new Proxy({}, { get: (_, key) => key === 'then' ? (resolve => Promise.resolve(empty).then(resolve)) : () => query });
- window.supabase = { createClient: () => ({ from: () => query, rpc: () => query,
+ // Yalnızca yerel önizlemede üç örnek oydan oluşan bölüm verisi.
+ const tierDemo = {};
+ if(document.getElementById('quick')){
+   const note=document.createElement('p');
+   note.textContent='Yerel deneme · Bölüm oyları örnektir. Gönderimler bu sayfada kalır.';
+   document.getElementById('status').before(note);
+ }
+ function rpc(name,p){
+   if(name==='tier_katki'){
+     tierDemo[p.p_bolum]=Object.fromEntries(Object.entries(p.p_oy).map(([id,value],i)=>{
+       const counts=[0,0,0,0,0,0];
+       const level=i%3===1?(value+2)%6:value;
+       counts[level]+=2;counts[Math.min(5,level+1)]++;counts[value]++;
+       return [id,{n:4,avg:counts.reduce((sum,n,k)=>sum+n*k,0)/4,counts}];
+     }));
+     return Promise.resolve({data:true,error:null});
+   }
+   if(name==='tier_siralama')return Promise.resolve({data:tierDemo[p.p_bolum]||{},error:null});
+   return query;
+ }
+ window.supabase = { createClient: () => ({ from: () => query, rpc,
    auth: { getSession: async () => ({data:{session:null},error:null}),
      onAuthStateChange: cb => { queueMicrotask(() => cb('INITIAL_SESSION', null)); return { data: { subscription: { unsubscribe(){} } } }; }
    } }) };

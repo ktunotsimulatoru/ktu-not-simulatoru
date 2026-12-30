@@ -40,6 +40,7 @@
     <div class="admin-nav">
         <button class="nav-btn aktif" data-nk-click="sekmeDegistir" data-nk-click-arg0="istatistik" data-nk-click-arg1="@this">📊 İstatistikler</button>
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="rekorlar" data-nk-click-arg1="@this">🏆 Rekorlar</button>
+        <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="tier" data-nk-click-arg1="@this">Tier List</button>
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="derin" data-nk-click-arg1="@this">🔬 Derin Analiz</button>
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="dersler" data-nk-click-arg1="@this">📚 Ders Yönetimi <span id="onay-badge" class="nav-badge" style="display:none"></span></button>
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="sorular" data-nk-click-arg1="@this">🗃️ Not Kutusu Onayları <span id="soru-onay-badge" class="nav-badge" style="display:none"></span></button>
@@ -54,6 +55,14 @@
     </div>
 
     <div class="admin-icerik">
+        <div id="bolum-tier" class="panel-bolum">
+            <div class="rekor-baslik">
+                <h2 class="bolum-baslik">Tier List</h2>
+                <button class="btn btn-gri" id="tier-yenile" data-nk-click="tierIstatistikYukle">↻ Yenile</button>
+            </div>
+            <div id="tier-icerik" aria-live="polite"></div>
+        </div>
+
         <div id="bolum-rekorlar" class="panel-bolum">
             <div class="rekor-baslik">
                 <h2 class="bolum-baslik">🏆 Rekorlar</h2>

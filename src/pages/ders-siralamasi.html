@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>KTÜ Ders Tier List | Ders Zorluk Sıralaması</title>
+    <meta name="description" content="KTÜ derslerini en zordan en kolaya sırala. Kendi derslerini ekle, listeni görsel olarak paylaş ve bölümünle karşılaştır.">
+    <link rel="canonical" href="https://www.ktunotsimulatoru.com/ders-siralamasi.html">
+    <script src="theme-boot.js"></script>
+    <link rel="stylesheet" href="style.min.css">
+    <link rel="stylesheet" href="tier.css">
+    <script defer src="vendor-supabase.js"></script>
+    <script defer src="modal-accessibility.js"></script>
+    <script defer src="tier.js"></script>
+</head>
+<body class="tl">
+<div class="shell">
+    <nav><a href="index.html" aria-label="KTÜ Not Simülatörü">{{> header-logo}}</a><a href="index.html">← Hesaplayıcılara dön</a></nav>
+    <div class="hero">
+        <h1 id="title">KTÜ Ders Sıralaması</h1>
+        <p>Bölümünü seç, hızlı sıralamayla derslerini en zordan en kolaya diz.</p>
+    </div>
+    <div class="filters">
+        <label>Fakülte<select id="faculty" disabled><option>Yükleniyor…</option></select></label>
+        <label>Bölüm<select id="dept" disabled><option>Bölüm seç</option></select></label>
+        <label>Ders planı<select id="plan" disabled><option>Önce bölüm seç</option></select></label>
+    </div>
+    <div id="status" role="status"></div>
+    <div id="shortcuts" hidden>
+        <div id="guide">
+            <p>Dersler tek tek karşına gelsin. Zorluk seviyesini seç, almadığın dersleri atla.</p>
+            <button id="quick" class="primary">Hızlı sıralamaya başla →</button>
+        </div>
+        <button id="invite">Planı paylaş</button>
+    </div>
+    <div class="switch"><button id="mine" aria-pressed="true">Benim listem</button><button id="all" aria-pressed="false">Bölüm sıralaması</button></div>
+    <div class="heading">
+        <p id="help"></p><span id="total"></span>
+    </div>
+    <div id="workspace">
+        <div>
+            <div id="board"></div>
+            <div id="personal">
+                <div class="tools"><button id="edit">Seviye adları</button><button id="undo">Geri al</button><button id="reset">Sıfırla</button></div>
+                <div id="contribute" class="box" hidden>
+                    <h3>Bölümünle ne kadar aynı düşünüyorsun?</h3>
+                    <p>Sadece aldığın dersleri sırala. Bitirdiğinde göndereceğin oyları kontrol edebilirsin.</p>
+                    <button id="submit" class="primary">Bitir ve bölümümle karşılaştır</button>
+                    <button id="withdraw" hidden>Oylarımı geri çek</button>
+                    <div id="result" role="status"></div>
+                </div>
+            </div>
+        </div>
+        <aside id="pool" class="box">
+            <div class="heading"><h3>Ders havuzu</h3><span id="left"></span></div>
+            <div id="library"></div>
+        </aside>
+    </div>
+    <div class="actions"><button id="add">＋ Ders ekle</button><button id="export" class="primary">↓ Görseli indir / paylaş</button></div>
+    <div class="foot"><span id="saved"></span><a href="gizlilik-politikasi.html">Gizlilik</a></div>
+</div>
+<dialog id="modal" aria-labelledby="modalTitle">
+    <div class="heading"><h2 id="modalTitle"></h2><button id="close" aria-label="Kapat">✕</button></div>
+    <div id="content"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

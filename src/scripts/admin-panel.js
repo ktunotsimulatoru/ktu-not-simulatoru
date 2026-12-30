@@ -100,6 +100,7 @@ function sekmeDegistir(bolum, btn) {
     else if (bolum === 'anketler') { anketleriYukle(); anketSorulariRenderla(); }
     else if (bolum === 'fakulteler') { fakulteleriYukle(); bolumleriYukle(); fakulteSelectDoldur(); planBildirimleriYukle(); }
     else if (bolum === 'istatistik') { istatistikleriYukle(); platformOzetiYukle(); canKullanimYukle(); isletimOzetiYukle(); veritabaniDurumuYukle(); }
+    else if (bolum === 'tier') tierIstatistikYukle();
     else if (bolum === 'rekorlar') rekorlariYukle();
     else if (bolum === 'derin') derinAnalizYukle();
     else if (bolum === 'anodersler') anoDersAnalizYukle();
@@ -2977,6 +2978,65 @@ function rekorlariCiz(veri) {
     </div>
     <p class="rekor-bilgi">AGNO toplamına eski ANO, hızlı hesap ve dönem dönem oluşturulan transkriptler dahildir. Her yeni transkript ilk hesaplandığı gün bir kez sayılır. Aynı transkriptteki not değişiklikleri sayıyı artırmaz.</p>
     <p class="rekor-bilgi">Sıralamalar kayıtlı işlemleri sayar. Aynı kişinin tekrarları dahildir. Eşit sayılarda daha yakın tarih önce gelir. Ders ve çan sayıları, sayaçların devreye girdiği tarihten itibaren geçerlidir.</p>`;
+}
+
+function tierRaporu(veri, adlar) {
+    const t = veri.toplam;
+    const say = n => Number(n || 0).toLocaleString('tr-TR');
+    const bugun = veri.gunler[0];
+    const bolum = b => escHtml(adlar.get(b) || b);
+    const tablo = (baslik, sutunlar, satirlar) =>
+        '<section class="rekor-kart"><h3>'+baslik+'</h3><div class="tier-tablo"><table><thead><tr>'+
+        sutunlar.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
+        satirlar.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+
+        '</tbody></table>'+(satirlar.length?'':'<p>Henüz veri yok.</p>')+'</div></section>';
+    const adimlar = [
+        ['Sayfa açılışı', t.ziyaret], ['Hesaplayıcıdan gelen', t.hesaplama], ['Plan bağlantısından gelen',t.davet],
+        ['Küçük ekran (≤768 px)',t.mobil], ['Ders planı yüklenen',t.plan], ['Hızlı sıralamayı açan',t.hizli],
+        ['En az bir ders yerleştiren',t.basla], ['Elle yerleştiren',t.elle], ['Ders atlayan',t.atla], ['Özel ders ekleyen',t.ozel],
+        ['Listeyi bitiren',t.bitir], ['Oy gönderen veya güncelleyen',t.gonder], ['Oyunu geri çeken',t.geri],
+        ['Bölüm sıralamasını açan',t.bolum], ['Liste PNG indiren',t.liste], ['Hikâye PNG indiren',t.hikaye],
+        ['Görsel paylaşan',t.paylas], ['Plan bağlantısını kopyalayan veya paylaşan',t.baglanti]
+    ];
+    return '<div class="rekor-ozet">'+[['Bugün gelen',bugun.tekil],['Başlayan',bugun.basla],['Bitiren',bugun.bitir]]
+        .map(([ad,n])=>'<div>'+ad+'<strong>'+say(n)+'</strong></div>').join('')+'</div>'+
+        '<p class="rekor-bilgi">Bugün ve günlük tabloda her adım için aynı tarayıcı günde bir kez sayılır. Bunlar tahmini sayılardır. Önceki taslağını bitiren biri bugün başlamamış olabilir.</p>'+
+        '<div class="rekor-grid">'+
+        tablo('Tüm zamanlar',['Ölçüm','Değer'],[
+            ['Bitiren ziyaretlerin oranı',t.ziyaret?'%'+say(Math.round(1000*(t.bitir||0)/t.ziyaret)/10):'—'],
+            ['Bitirilen liste başına ders',say(veri.ortalama)],['Güncel oy listesi',say(veri.oylar)]
+        ])+
+        tablo('En çok oy alan dersler · en az 3 oy',['Ders / Bölüm','Oy'],veri.dersler.map(r=>[escHtml(r.ders)+'<small>'+bolum(r.bolum)+'</small>',say(r.n)]))+
+        tablo('Kullanım · tüm zamanlar',['Adım','Ziyaret'],adimlar.map(([ad,n])=>[ad,say(n)]))+
+        tablo('Son 30 gün · tarayıcı tahmini',['Gün','Gelen','Başlayan','Bitiren'],veri.gunler.map(r=>[r.gun.slice(5).split('-').reverse().join('.'),say(r.tekil),say(r.basla),say(r.bitir)]))+
+        tablo('Bölümlere göre · tüm zamanlar',['Bölüm','Başlayan','Bitiren','Aktif liste'],veri.bolumler.map(r=>[bolum(r.bolum),say(r.basla),say(r.bitir),say(r.oy)]))+
+        '</div><p class="rekor-bilgi">Her sayfa açılışında her adım bir kez sayılır ve ilk gerçekleştiği bölüme yazılır. Bitirmek için en az bir dersle bitirme ekranına geçmek, kişisel görseli indirmek veya paylaşmak yeterli. Aktif listeler geri çekilmemiş son oylardır.</p>';
+}
+
+async function tierIstatistikYukle() {
+    const alan = document.getElementById('tier-icerik');
+    const yenile = document.getElementById('tier-yenile');
+    if (yenile.disabled) return;
+    yenile.disabled = true;
+    alan.textContent = 'Yükleniyor…';
+    try {
+        const oku = istatistikOkuyucu(() => true);
+        const {data,error} = await oku('admin_tier_istatistik',{p_admin_token:adminToken()});
+        if (error) throw error;
+        const adlar = new Map();
+        const katalog = await fetch('mufredat/index.json').then(r=>r.json()).catch(()=>null);
+        for (const f of katalog?.fakulteler || []) for (const b of f.bolumler) {
+            if (b.planlar.length) adlar.set(b.planlar[0].id.split('--').slice(0,2).join('--'),b.ad);
+        }
+        alan.innerHTML = tierRaporu(data,adlar);
+    } catch(e) {
+        if (oturumSuresiDolduMuKontrolEt(e.message)) return;
+        alan.textContent = ['42883','PGRST202'].includes(e.code)
+            ? 'Supabase’de 026_ders_siralamasi.sql dosyasını çalıştırın.'
+            : 'Tier List istatistikleri yüklenemedi. Tekrar deneyin.';
+    } finally {
+        yenile.disabled = false;
+    }
 }
 
 async function rekorlariYukle() {

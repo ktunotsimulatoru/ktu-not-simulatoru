@@ -253,3 +253,10 @@
     .rekor-ilerleme { grid-column:1/-1; border:0; padding:0; }
     .rekor-kart { padding:14px; }
 }
+
+#tier-icerik .rekor-kart { min-width:0; }
+.tier-tablo { overflow:auto; max-height:355px; }
+.tier-tablo table { width:100%; border-collapse:collapse; font-size:.81rem; font-variant-numeric:tabular-nums; }
+.tier-tablo :is(th,td) { padding:8px 5px; text-align:right; border-bottom:1px solid var(--border); }
+.tier-tablo th { position:sticky; top:0; background:var(--surface); }
+.tier-tablo :is(th,td):first-child { text-align:left; overflow-wrap:anywhere; }

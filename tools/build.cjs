@@ -108,6 +108,7 @@ async function main() {
         ['src/scripts/dosya-guvenligi.js', 'dosya-guvenligi.js', 'js'],
         ['src/styles/style.css', 'style.min.css', 'css'],
         ['src/styles/privacy.css', 'privacy.css', 'css'],
+        ['src/styles/tier.css', 'tier.css', 'css'],
         ['src/styles/admin.css', 'admin.css', 'css']
     ]) {
         const result = await esbuild.transform(fs.readFileSync(path.join(root, source), 'utf8'), {
@@ -117,6 +118,7 @@ async function main() {
     }
     const vendorOutputs = new Map();
     for (const [entry, output] of [
+        ['src/scripts/tier.mjs', 'tier.js'],
         ['src/scripts/calculator-boot.mjs', 'calculator-boot.js'],
         ['src/scripts/vendor-supabase.mjs', 'vendor-supabase.js'],
         ['src/scripts/vendor-chart.mjs', 'vendor-chart.js']
