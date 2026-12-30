@@ -38,6 +38,12 @@ function versionHtmlAssets(files) {
                     ? url.slice(1)
                     : path.posix.join(path.posix.dirname(name), url));
                 const version = versions.get(target);
+                // CDN eski sorgu adresini saklayabilir. Yeni CSS için ayrı bir dosya yolu kullan.
+                if (version && target.endsWith('.css')) {
+                    const hashed = target.slice(0, -4) + '.' + version + '.css';
+                    files.set(hashed, files.get(target));
+                    return attr + '=' + quote + url.slice(0, -4) + '.' + version + '.css' + quote;
+                }
                 return version ? `${attr}=${quote}${url}?v=${version}${quote}` : match;
             });
         files.set(name, Buffer.from(html));
