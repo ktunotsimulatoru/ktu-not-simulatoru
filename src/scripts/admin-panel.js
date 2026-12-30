@@ -100,6 +100,7 @@ function sekmeDegistir(bolum, btn) {
     else if (bolum === 'anketler') { anketleriYukle(); anketSorulariRenderla(); }
     else if (bolum === 'fakulteler') { fakulteleriYukle(); bolumleriYukle(); fakulteSelectDoldur(); planBildirimleriYukle(); }
     else if (bolum === 'istatistik') { istatistikleriYukle(); platformOzetiYukle(); canKullanimYukle(); isletimOzetiYukle(); veritabaniDurumuYukle(); }
+    else if (bolum === 'rekorlar') rekorlariYukle();
     else if (bolum === 'derin') derinAnalizYukle();
     else if (bolum === 'anodersler') anoDersAnalizYukle();
     else if (bolum === 'agnodonem') agnoDonemOzetiYukle();
@@ -2901,6 +2902,90 @@ function bildirimGoster(mesaj, tur) {
 }
 
 document.addEventListener('keydown', e => { if (e.key==='Escape') modalKapat(); });
+
+function rekorlariCiz(veri) {
+    const sayi = n => Number(n).toLocaleString('tr-TR');
+    // SQL yerel takvim alanlarını döndürüyor. Tarayıcının saat dilimi günü değiştirmesin.
+    function etiket(tur, satir) {
+        if (satir.tarih) {
+            const tarih = new Date(satir.tarih.slice(0,10) + 'T00:00:00Z');
+            const ad = tarih.toLocaleDateString('tr-TR', {
+                day: tur === 'ay' ? undefined : 'numeric', month:'long', year:'numeric', timeZone:'UTC'
+            });
+            const gun = tarih.toLocaleDateString('tr-TR', { weekday:'long', timeZone:'UTC' });
+            if (tur === 'saat') {
+                const saat = satir.tarih.slice(11,13);
+                return [ad, `${gun} · ${saat}:00–${saat}:59`];
+            }
+            return [ad, tur === 'ay' ? '' : gun];
+        }
+        const ders = [satir.ders_kodu, satir.ders_adi].filter(Boolean).join(' — ');
+        const detay = [satir.bolum];
+        if (tur === 'doldur') {
+            detay.push(`${satir.yil} ${satir.donem}`, satir.can_turu === 'but' ? 'Bütünleme' : 'Final', '#' + satir.veri_id);
+        }
+        return [ders, detay.join(' · ')];
+    }
+    function kart(tur, baslik, birim) {
+        const liste = veri[tur];
+        const satirlar = liste.map((r, i) => {
+            const [ad, detay] = etiket(tur, r);
+            return `<li>
+                <span class="rekor-sira">${i+1}</span>
+                <div class="rekor-ad">${escHtml(ad)}${detay ? '<small>'+escHtml(detay)+'</small>' : ''}</div>
+                <div class="rekor-sayi">${sayi(r.adet)}<small>${birim}</small></div>
+            </li>`;
+        }).join('');
+        return `<section class="rekor-kart"><h3>${baslik}</h3>${satirlar
+            ? '<ol>'+satirlar+'</ol>' : '<p>Henüz kayıt yok.</p>'}</section>`;
+    }
+    const fark = veri.onceki - veri.bugun;
+    const mesaj = !veri.onceki ? 'Henüz karşılaştırılacak geçmiş gün yok.'
+        : fark < 0 ? `Yeni rekor! Önceki rekor ${sayi(-fark)} hesaplamayla geçildi.`
+        : fark === 0 ? 'Günlük rekor yakalandı. Bir hesaplama daha yeni rekor demek!'
+        : `Rekoru geçmek için ${sayi(fark+1)} hesaplama daha gerekiyor.`;
+    const zaman = new Date(veri.zaman).toLocaleString('tr-TR', {
+        timeZone:'Europe/Istanbul', dateStyle:'medium', timeStyle:'short'
+    });
+    return `<div class="rekor-ozet">
+        <div>Bugünkü hesaplama<strong>${sayi(veri.bugun)}</strong></div>
+        <div>Günlük rekor<strong>${sayi(Math.max(veri.onceki, veri.bugun))}</strong></div>
+        <div class="rekor-ilerleme">${mesaj}
+            <progress aria-label="Bugünkü hesaplamaların rekora oranı" max="${Math.max(1,veri.onceki,veri.bugun)}" value="${Number(veri.bugun)}"></progress>
+        </div>
+    </div>
+    <div class="rekor-bilgi">Tüm zamanlar · Her kategoride ilk 3 · Türkiye saatiyle ${zaman}</div>
+    <div class="rekor-grid">
+        ${kart('gun','En çok hesaplama yapılan günler','hesaplama')}
+        ${kart('saat','En yoğun saatler','hesaplama')}
+        ${kart('ay','En yoğun aylar','hesaplama')}
+        ${kart('goruntuleme','En çok sayfa görüntülenen günler','görüntüleme')}
+        ${kart('ders','Çan verileri en çok incelenen dersler','görüntüleme')}
+        ${kart('doldur','Forma en çok aktarılan çanlar','aktarım')}
+    </div>
+    <p class="rekor-bilgi">Sıralamalar kayıtlı işlemleri sayar. Aynı kişinin tekrarları dahildir. Eşit sayılarda daha yakın tarih önce gelir. Ders ve çan sayıları, sayaçların devreye girdiği tarihten itibaren geçerlidir.</p>`;
+}
+
+async function rekorlariYukle() {
+    const alan = document.getElementById('rekor-icerik');
+    const yenile = document.getElementById('rekor-yenile');
+    if (yenile.disabled) return;
+    yenile.disabled = true;
+    alan.innerHTML = '<div class="yukleniyor">Rekorlar hesaplanıyor…</div>';
+    try {
+        const oku = istatistikOkuyucu(() => true);
+        const {data, error} = await oku('admin_rekorlar', {p_admin_token:adminToken()});
+        if (error) throw error;
+        alan.innerHTML = rekorlariCiz(data);
+    } catch (e) {
+        if (oturumSuresiDolduMuKontrolEt(e.message)) return;
+        alan.textContent = ['42883','PGRST202'].includes(e.code)
+            ? 'Rekorlar için Supabase’de 024_admin_rekorlar.sql dosyasını çalıştırın.'
+            : 'Rekorlar yüklenemedi. Yenile düğmesiyle tekrar deneyin.';
+    } finally {
+        yenile.disabled = false;
+    }
+}
 
 async function canKullanimYukle() {
     const alan = document.getElementById('can-kullanim');

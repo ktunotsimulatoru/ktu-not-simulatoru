@@ -39,6 +39,7 @@
     </div>
     <div class="admin-nav">
         <button class="nav-btn aktif" data-nk-click="sekmeDegistir" data-nk-click-arg0="istatistik" data-nk-click-arg1="@this">📊 İstatistikler</button>
+        <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="rekorlar" data-nk-click-arg1="@this">🏆 Rekorlar</button>
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="derin" data-nk-click-arg1="@this">🔬 Derin Analiz</button>
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="dersler" data-nk-click-arg1="@this">📚 Ders Yönetimi <span id="onay-badge" class="nav-badge" style="display:none"></span></button>
         <button class="nav-btn" data-nk-click="sekmeDegistir" data-nk-click-arg0="sorular" data-nk-click-arg1="@this">🗃️ Not Kutusu Onayları <span id="soru-onay-badge" class="nav-badge" style="display:none"></span></button>
@@ -53,6 +54,13 @@
     </div>
 
     <div class="admin-icerik">
+        <div id="bolum-rekorlar" class="panel-bolum">
+            <div class="rekor-baslik">
+                <h2 class="bolum-baslik">🏆 Rekorlar</h2>
+                <button class="btn btn-gri" id="rekor-yenile" data-nk-click="rekorlariYukle">↻ Yenile</button>
+            </div>
+            <div id="rekor-icerik" aria-live="polite"></div>
+        </div>
 
         <!-- İSTATİSTİKLER -->
         <div id="bolum-istatistik" class="panel-bolum aktif">
