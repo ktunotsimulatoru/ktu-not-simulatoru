@@ -317,7 +317,6 @@ async function istatistikleriYukle() {
             if (error) { if (oturumSuresiDolduMuKontrolEt(error.message)) throw new Error('yetkisiz'); throw error; }
             return { count: data };
         });
-        const qhl = () => adminSayi('hesaplama_loglari', {});
         const qf = (filtre) => adminSayi('hesaplama_loglari', filtre);
         const qp = (filtre) => adminSayi('paylasim_loglari', filtre);
 
@@ -325,14 +324,14 @@ async function istatistikleriYukle() {
         const SISTEM_LISTESI = ['tablo1','tablo2','mutlak'];
         const FAKULTE_TURU_LISTESI = ['genel','saglik','eczacilik'];
         const [
-            countR, harfR, gerekliR, senaryoR, anoR,
-            mobilR, masaustuR, final45R,
+            ozetR, final45R,
             paylasimR, paylasimHarfR, paylasimGerekliR, paylasimSenaryoR, paylasimAnoR,
             ...digerCountRler
         ] = await Promise.allSettled([
-            qhl(),
-            qf({sekme:'harf'}), qf({sekme:'gerekli'}), qf({sekme:'senaryo'}), qf({sekme:'ano'}),
-            qf({is_mobile:true}), qf({is_mobile:false}), qf({sekme:'harf',final_notu:45}),
+            oku('admin_hesaplama_ozeti', {
+                p_admin_token: adminToken(), p_baslangic: sinir, p_bitis: sinirBitis
+            }),
+            qf({sekme:'harf',final_notu:45}),
             qp({}), qp({sekme:'harf'}), qp({sekme:'gerekli'}), qp({sekme:'senaryo'}), qp({sekme:'ano'}),
             ...HARF_LISTESI.map(h => qf({harf_notu:h})),
             ...SISTEM_LISTESI.map(s => qf({sistem_secimi:s})),
@@ -346,9 +345,15 @@ async function istatistikleriYukle() {
             if (r.status === 'rejected') throw r.reason;
             return Number(r.value.count || 0);
         };
-        const toplam       = c(countR);
-        const sekmeler     = { harf:c(harfR), gerekli:c(gerekliR), senaryo:c(senaryoR), ano:c(anoR) };
-        const mobilSayisi  = c(mobilR), masaustuSayisi = c(masaustuR), final45 = c(final45R);
+        if (ozetR.status === 'rejected') throw ozetR.reason;
+        const {data: hesap, error: ozetHata} = ozetR.value;
+        if (ozetHata) {
+            if (oturumSuresiDolduMuKontrolEt(ozetHata.message)) return;
+            throw ozetHata;
+        }
+        const {toplam, harf, gerekli, senaryo, ano, transkript, mobil: mobilSayisi, masaustu: masaustuSayisi} = hesap;
+        const sekmeler = {harf, gerekli, senaryo, agno: ano + transkript};
+        const final45 = c(final45R);
         const paylasimToplam = c(paylasimR), paylasimHarf = c(paylasimHarfR), paylasimGerekli = c(paylasimGerekliR), paylasimSenaryo = c(paylasimSenaryoR), paylasimAno = c(paylasimAnoR);
         const harfSayac    = {}; HARF_LISTESI.forEach((h,i) => { const v=c(harfCountRler[i]); if(v>0) harfSayac[h]=v; });
         const sistemSayac  = {}; SISTEM_LISTESI.forEach((s,i) => { sistemSayac[s]=c(sistemCountRler[i]); });
@@ -400,8 +405,8 @@ async function istatistikleriYukle() {
         const ortBantlar   = fn.sinif_ort_bantlar || {};
         const hedefSayac   = fn.hedef_dagilim    || {};
         const vizeHedefOrt = fn.vize_hedef_ort   || {};
-        const saatDagilim  = fn.saat_dagilim     || {};
-        const gunDagilim   = fn.gun_dagilim      || {};
+        const saatDagilim  = hesap.saatler     || {};
+        const gunDagilim   = hesap.hafta      || {};
 
         // Saatlik/haftalık dizileri oluştur
         const saatBantlar  = Array.from({length:24}, (_,i) => saatDagilim[i] || 0);
@@ -479,8 +484,8 @@ async function istatistikleriYukle() {
         const ziyaretciBasinaHesaplama = ziyaretciToplam ? (toplam/ziyaretciToplam).toFixed(1) : '—';
         const ziyaretciMasaustuSayisi = ziyaretciToplam - ziyaretciMobil;
         const ffSayisi = harfSayac['FF']||0, aaSayisi = harfSayac['AA']||0;
-        const ffOran = toplam ? ((ffSayisi/toplam)*100).toFixed(1) : 0;
-        const aaOran = toplam ? ((aaSayisi/toplam)*100).toFixed(1) : 0;
+        const ffOran = harf ? ((ffSayisi/harf)*100).toFixed(1) : 0;
+        const aaOran = harf ? ((aaSayisi/harf)*100).toFixed(1) : 0;
         const saatAralikMetin = aralikMetinKisa;
 
         // ── KARTLAR ──
@@ -492,13 +497,14 @@ async function istatistikleriYukle() {
                 <div class="stat-karti-alt" style="margin-top:2px;color:var(--muted)">Ziyaretçi başına ortalama ${ziyaretciBasinaHesaplama} hesaplama</div></div>
             <div class="stat-karti"><div class="stat-karti-baslik">📊 Toplam Hesaplama</div>
                 <div class="stat-karti-deger">${toplam.toLocaleString('tr-TR')}</div>
-                <div class="stat-karti-alt">Harf: ${sekmeler.harf.toLocaleString('tr-TR')} · Gerekli: ${sekmeler.gerekli.toLocaleString('tr-TR')} · Senaryo: ${sekmeler.senaryo.toLocaleString('tr-TR')} · ANO: ${sekmeler.ano.toLocaleString('tr-TR')}</div></div>
+                <div class="stat-karti-alt">Harf: ${sekmeler.harf.toLocaleString('tr-TR')} · Gerekli: ${sekmeler.gerekli.toLocaleString('tr-TR')} · Senaryo: ${sekmeler.senaryo.toLocaleString('tr-TR')} · AGNO: ${sekmeler.agno.toLocaleString('tr-TR')}</div>
+                <div class="stat-karti-alt">AGNO içinde ${ano.toLocaleString('tr-TR')} eski ANO / hızlı hesap ve ${transkript.toLocaleString('tr-TR')} transkript var.</div></div>
             <div class="stat-karti"><div class="stat-karti-baslik">❌ FF Oranı</div>
                 <div class="stat-karti-deger" style="color:var(--red)">${ffOran}%</div>
-                <div class="stat-karti-alt">${ffSayisi.toLocaleString('tr-TR')} hesaplamada sonuç FF çıktı</div></div>
+                <div class="stat-karti-alt">${ffSayisi.toLocaleString('tr-TR')} harf notu hesabında sonuç FF çıktı</div></div>
             <div class="stat-karti"><div class="stat-karti-baslik">✅ AA Oranı</div>
                 <div class="stat-karti-deger" style="color:var(--green)">${aaOran}%</div>
-                <div class="stat-karti-alt">${aaSayisi.toLocaleString('tr-TR')} hesaplamada sonuç AA çıktı</div></div>
+                <div class="stat-karti-alt">${aaSayisi.toLocaleString('tr-TR')} harf notu hesabında sonuç AA çıktı</div></div>
             <div class="stat-karti"><div class="stat-karti-baslik">📝 Ort. Vize Notu</div>
                 <div class="stat-karti-deger">${ortVize}</div>
                 <div class="stat-karti-alt">${vizeSayisi.toLocaleString('tr-TR')} kayıt üzerinden hesaplandı</div></div>
@@ -510,7 +516,7 @@ async function istatistikleriYukle() {
                 <div class="stat-karti-alt">Tam 45 girerek hesaplayan kullanıcı sayısı</div></div>
             <div class="stat-karti"><div class="stat-karti-baslik">🎓 Ort. ANO</div>
                 <div class="stat-karti-deger" style="color:var(--purple)">${ortAno}</div>
-                <div class="stat-karti-alt">${anoSayisi.toLocaleString('tr-TR')} ANO hesaplamasının ortalaması</div></div>
+                <div class="stat-karti-alt">${anoSayisi.toLocaleString('tr-TR')} eski ANO ve hızlı hesap kaydının ortalaması</div></div>
             <div class="stat-karti"><div class="stat-karti-baslik">🔗 Paylaşılan Link</div>
                 <div class="stat-karti-deger" style="color:var(--accent)">${paylasimToplam.toLocaleString('tr-TR')}</div>
                 <div class="stat-karti-alt">Sonuç paylaşım oranı: %${paylasimOran} · Tüm hesaplamaların içindeki payı</div>
@@ -545,8 +551,8 @@ async function istatistikleriYukle() {
         // ── GRAFİKLER ──
         chartInstances['sekmeChart'] = new Chart(document.getElementById('sekmeChart'), {
             type: 'bar',
-            data: { labels: ['Harf Notu','Gerekli Final','Senaryo','Dönem Ort.'],
-                datasets: [{ label:'Hesaplama', data: [sekmeler.harf,sekmeler.gerekli,sekmeler.senaryo,sekmeler.ano],
+            data: { labels: ['Harf Notu','Gerekli Final','Senaryolar','AGNO'],
+                datasets: [{ label:'Hesaplama', data: [sekmeler.harf,sekmeler.gerekli,sekmeler.senaryo,sekmeler.agno],
                     backgroundColor: ['#006FEE','#17c964','#f5a524','#7828c8'], borderRadius: 5 }] },
             options: { plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label: i => ` ${i.raw.toLocaleString('tr-TR')} hesaplama` } } },
                 scales:{ x:{ticks:{color:'#71717a'},grid:{color:'#e4e4e7'}}, y:{ticks:{color:'#71717a'},grid:{color:'#e4e4e7'},beginAtZero:true} } }
@@ -671,7 +677,9 @@ async function istatistikleriYukle() {
             const metin = `${gunlukDonem} — ${ad}`;
             baslik.textContent = metin + ' · Yükleniyor…';
             try {
-                const seri = await gunlukSeri(tablo, aralik, gecerliMi);
+                const seri = tablo === 'hesaplama_loglari'
+                    ? Object.fromEntries(aralik.gunler.map(g => [g, hesap.gunler?.[g] || 0]))
+                    : await gunlukSeri(tablo, aralik, gecerliMi);
                 if (!gecerliMi()) return;
                 const labels = aralik.gunler.map(g => g.slice(8) + '.' + g.slice(5,7));
                 chartInstances[id] = new Chart(tuval, {
@@ -2926,8 +2934,7 @@ function rekorlariCiz(veri) {
         }
         return [ders, detay.join(' · ')];
     }
-    function kart(tur, baslik, birim) {
-        const liste = veri[tur];
+    function kart(tur, baslik, birim, liste = veri[tur]) {
         const satirlar = liste.map((r, i) => {
             const [ad, detay] = etiket(tur, r);
             return `<li>
@@ -2963,6 +2970,12 @@ function rekorlariCiz(veri) {
         ${kart('ders','Çan verileri en çok incelenen dersler','görüntüleme')}
         ${kart('doldur','Forma en çok aktarılan çanlar','aktarım')}
     </div>
+    <h3 class="rekor-arac-baslik">Her araç için en yoğun 3 gün</h3>
+    <div class="rekor-grid rekor-araclar">
+        ${Object.entries({harf:'Harf Notu', gerekli:'Gerekli Final', senaryo:'Senaryolar', agno:'AGNO'})
+            .map(([tur, ad]) => kart(tur, ad, 'hesaplama', veri.araclar?.[tur] || [])).join('')}
+    </div>
+    <p class="rekor-bilgi">AGNO toplamına eski ANO, hızlı hesap ve dönem dönem oluşturulan transkriptler dahildir. Bir transkript ilk hesaplandığı gün sayılır. Not değişiklikleri sayıyı artırmaz.</p>
     <p class="rekor-bilgi">Sıralamalar kayıtlı işlemleri sayar. Aynı kişinin tekrarları dahildir. Eşit sayılarda daha yakın tarih önce gelir. Ders ve çan sayıları, sayaçların devreye girdiği tarihten itibaren geçerlidir.</p>`;
 }
 
@@ -2980,7 +2993,7 @@ async function rekorlariYukle() {
     } catch (e) {
         if (oturumSuresiDolduMuKontrolEt(e.message)) return;
         alan.textContent = ['42883','PGRST202'].includes(e.code)
-            ? 'Rekorlar için Supabase’de 024_admin_rekorlar.sql dosyasını çalıştırın.'
+            ? 'Rekorlar için Supabase’de 025_hesaplama_rekorlari.sql dosyasını çalıştırın.'
             : 'Rekorlar yüklenemedi. Yenile düğmesiyle tekrar deneyin.';
     } finally {
         yenile.disabled = false;

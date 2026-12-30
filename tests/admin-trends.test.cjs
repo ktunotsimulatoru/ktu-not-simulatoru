@@ -59,7 +59,7 @@ test('Panel filtre değişiminde eski grafikleri kaldırır ve iki seriyi aynı 
         adminYetkisizIseGirisEkraninaDon:()=>false, oturumSuresiDolduMuKontrolEt:()=>false,
         escHtml:String,console,
         Chart:class {constructor(el,cfg){this.data=cfg.data;}destroy(){this.destroyed=true;}},
-        sb:{rpc(name){return Promise.resolve({data:name==='admin_log_sayisi'?0:name==='istatistik_ozet'?{}:[]})}}
+        sb:{rpc(name){return Promise.resolve({data:name==='admin_hesaplama_ozeti'?{toplam:6,harf:1,gerekli:1,senaryo:1,ano:1,transkript:2,mobil:4,masaustu:2,gunler:{'2025-12-01':6}}:name==='admin_log_sayisi'?0:name==='istatistik_ozet'?{}:[]})}}
     };
     const yukle=vm.runInNewContext(source.slice(source.indexOf('const GUN_MS ='),source.indexOf('async function dersleriYukle()'))+'\nistatistikleriYukle',context);
     await yukle();
@@ -70,6 +70,9 @@ test('Panel filtre değişiminde eski grafikleri kaldırır ve iki seriyi aynı 
     elements['istat-bitis-tarih'].value='2025-12-01';
     await yukle();
     assert.equal(eski.destroyed,true);
+    assert.deepEqual([...chartInstances.gunlukChart.data.datasets[0].data],[0,6]);
+    assert.deepEqual([...chartInstances.sekmeChart.data.datasets[0].data],[1,1,1,3]);
+    assert.match(elements['stat-kartlar'].innerHTML,/AGNO: 3/);
     for(const id of ['gunlukChart','ziyaretciTrendChart']) assert.deepEqual([...chartInstances[id].data.labels],['30.11','01.12']);
 });
 
@@ -111,7 +114,7 @@ test('Günlük ziyaretçi grafiği zaman aşımında diğer grafikler ve kartlar
                 deneme++;
                 return {error:{code:'57014',message:'statement timeout'}};
             }
-            return {data:name==='admin_log_sayisi'?0:name==='istatistik_ozet'?{}:[]};
+            return {data:name==='admin_hesaplama_ozeti'?{toplam:6,harf:1,gerekli:1,senaryo:1,ano:1,transkript:2,mobil:4,masaustu:2,gunler:{'2025-12-01':6}}:name==='admin_log_sayisi'?0:name==='istatistik_ozet'?{}:[]};
         }}
     };
     await vm.runInNewContext(source.slice(source.indexOf('const GUN_MS ='),source.indexOf('async function dersleriYukle()'))+'\nistatistikleriYukle()',context);

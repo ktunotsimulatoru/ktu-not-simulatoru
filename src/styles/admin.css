@@ -232,6 +232,9 @@
 .rekor-ilerleme progress::-moz-progress-bar { background:#ffda7c; }
 .rekor-bilgi { font-size:.8rem; margin:16px 0; color:#585862; }
 .rekor-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr)); gap:16px; }
+.rekor-arac-baslik { margin:26px 0 12px; font-size:1rem; }
+.rekor-grid.rekor-araclar { grid-template-columns:repeat(2,minmax(0,1fr)); }
+@media(max-width:760px) { .rekor-grid.rekor-araclar { grid-template-columns:1fr; } }
 .rekor-kart { background:var(--surface); border-radius:var(--radius-lg); box-shadow:var(--shadow-sm); padding:17px; }
 .rekor-kart h3 { font-size:.91rem; margin-bottom:8px; }
 .rekor-kart li { display:grid; grid-template-columns:26px 1fr auto; gap:10px; align-items:center; padding:12px 0; }

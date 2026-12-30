@@ -23,7 +23,7 @@ let planDizini = null;                 // public/mufredat/index.json
 const PLAN_KIMLIGI = /^[a-z0-9]+(?:-{1,2}[a-z0-9]+)*$/;   // fakulte--bolum--plan
 let baslatildi = false;
 let istatistikZamanlayici = null;
-let istatistikOturumu = null;          // bu sayfa ziyaretine özgü rastgele kimlik; saklanmaz
+let istatistikOturumu = null;          // bu transkripte özgü rastgele kimlik; saklanmaz
 const eklenebilirler = new Map();        // yarıyıl id -> o yarıyıla eklenebilecek kalan/alınmamış dersler
 const yukseltilebilirler = new Map();    // yarıyıl id -> not yükseltmek için tekrar alınabilecek geçilmiş dersler
 let istatistikSonImza = '';             // en son gönderilen özet (aynısı tekrar gönderilmez)
@@ -100,40 +100,49 @@ function mesajGoster(metin, hata = false) {
 // ---------- Anonim kullanım istatistiği ----------
 
 // Dönem dönem modunun kendi kaydı (agno_donem_loglari; hızlı hesabın 'ano' kayıtlarına karışmaz).
-// Kullanıcı düzenlemeyi bıraktıktan kısa süre sonra transkriptin o anki özeti gönderilir; aynı
-// sayfa ziyaretindeki sonraki gönderimler aynı satırı günceller. Oturum kimliği her sayfa
-// açılışında rastgele üretilir ve saklanmaz: ziyaretler birbirine bağlanamaz. Ders adı gitmez;
-// sayılar, ortalamalar ve (plan yüklendiyse) kullanılan bölüm planı ile o plandaki derslere
-// girilen harf notları gider.
+// Bir transkriptin düzenlemeleri aynı kaydı günceller. Kimlik yalnız bellekte kalır.
+// Yeni plana veya yedeğe geçerken bekleyen son hesabı eski kimliğiyle gönder.
+function yeniTranskriptIstatistigi() {
+    if (istatistikZamanlayici !== null) {
+        clearTimeout(istatistikZamanlayici);
+        istatistikGonder();
+    }
+    istatistikOturumu = null;
+    istatistikSonImza = '';
+}
+
 function istatistikPlanla() {
     clearTimeout(istatistikZamanlayici);
-    istatistikZamanlayici = setTimeout(async () => {
-        try {
-            const sonuc = transkriptHesapla({ donemler: durum.donemler });
-            const ozet = transkriptIstatistikOzeti(sonuc);
-            if (!ozet) return;
-            const hedef = durum.hedef === '' ? null : Number(durum.hedef);
-            const govde = {
-                p_plan_kimligi: durum.plan && /^[a-z0-9-]+--[a-z0-9-]+--[a-z0-9-]+$/.test(durum.plan.id) ? durum.plan.id : null,
-                p_yariyil_sayisi: ozet.yariyilSayisi, p_notlu_ders: ozet.notluDers,
-                p_agno: ozet.agno, p_agno_kredi: ozet.agnoKredi, p_donem_anolari: ozet.donemAnolari,
-                p_tekrar_sayi: ozet.tekrarSayi, p_yukseltme_sayi: ozet.yukseltmeSayi,
-                p_tekrar_alinacak: ozet.tekrarAlinacak, p_pasif_sayi: ozet.pasifSayi,
-                p_hedef_agno: Number.isFinite(hedef) ? hedef : null,
-                p_is_mobile: /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-            };
-            // Hazır plan yüklüyse plandaki derslere girilen harf notları da gider (ders bazında
-            // istatistik için); ders adı ve elle eklenen dersler gitmez.
-            const dersler = govde.p_plan_kimligi ? transkriptDersNotlari(sonuc) : [];
-            const imza = JSON.stringify([govde, dersler]);
-            if (imza === istatistikSonImza) return;
-            istatistikSonImza = imza;
-            istatistikOturumu ??= crypto.randomUUID();
-            const { data } = await getSupabase().rpc('agno_donem_log_kaydet', { p_oturum: istatistikOturumu, ...govde });
-            if (data?.basarili && govde.p_plan_kimligi)
-                await getSupabase().rpc('agno_ders_notlari_kaydet', { p_oturum: istatistikOturumu, p_plan_kimligi: govde.p_plan_kimligi, p_dersler: dersler });
-        } catch (hata) { /* istatistik arayüzü etkilemez */ }
-    }, ISTATISTIK_GECIKME_MS);
+    istatistikZamanlayici = setTimeout(istatistikGonder, ISTATISTIK_GECIKME_MS);
+}
+
+async function istatistikGonder() {
+    istatistikZamanlayici = null;
+    try {
+        const sonuc = transkriptHesapla({ donemler: durum.donemler });
+        const ozet = transkriptIstatistikOzeti(sonuc);
+        if (!ozet) return;
+        const hedef = durum.hedef === '' ? null : Number(durum.hedef);
+        const govde = {
+            p_plan_kimligi: durum.plan && /^[a-z0-9-]+--[a-z0-9-]+--[a-z0-9-]+$/.test(durum.plan.id) ? durum.plan.id : null,
+            p_yariyil_sayisi: ozet.yariyilSayisi, p_notlu_ders: ozet.notluDers,
+            p_agno: ozet.agno, p_agno_kredi: ozet.agnoKredi, p_donem_anolari: ozet.donemAnolari,
+            p_tekrar_sayi: ozet.tekrarSayi, p_yukseltme_sayi: ozet.yukseltmeSayi,
+            p_tekrar_alinacak: ozet.tekrarAlinacak, p_pasif_sayi: ozet.pasifSayi,
+            p_hedef_agno: Number.isFinite(hedef) ? hedef : null,
+            p_is_mobile: /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+        };
+        // Hazır plan yüklüyse plandaki derslere girilen harf notları da gider (ders bazında
+        // istatistik için); ders adı ve elle eklenen dersler gitmez.
+        const dersler = govde.p_plan_kimligi ? transkriptDersNotlari(sonuc) : [];
+        const imza = JSON.stringify([govde, dersler]);
+        if (imza === istatistikSonImza) return;
+        istatistikSonImza = imza;
+        const oturum = istatistikOturumu ??= crypto.randomUUID();
+        const { data } = await getSupabase().rpc('agno_donem_log_kaydet', { p_oturum: oturum, ...govde });
+        if (data?.basarili && govde.p_plan_kimligi)
+            await getSupabase().rpc('agno_ders_notlari_kaydet', { p_oturum: oturum, p_plan_kimligi: govde.p_plan_kimligi, p_dersler: dersler });
+    } catch (hata) { /* istatistik arayüzü etkilemez */ }
 }
 
 // ---------- Çizim ----------
@@ -419,6 +428,7 @@ function trHedefDegisti(el) {
 
 function trTemizle() {
     if (!confirm('Girdiğin tüm yarıyıllar ve dersler bu tarayıcıdan silinsin mi?')) return;
+    yeniTranskriptIstatistigi();
     durum = durumuTemizle(null);
     durum.donemler.push({ id: yeniId(), dersler: [bosDers(), bosDers(), bosDers(), bosDers()] });
     durumuKaydet();
@@ -449,10 +459,12 @@ async function trIceAktar(el) {
         const yeni = durumuTemizle(ham);
         if (!yeni.donemler.length) throw new Error('Dosyada yarıyıl bulunamadı.');
         if (!confirm('Mevcut girişlerin yerine dosyadaki kayıt yüklensin mi?')) return;
+        yeniTranskriptIstatistigi();
         durum = yeni;
         durumuKaydet();
         trCiz();
         planDurumunuCiz();
+        istatistikPlanla();
         mesajGoster('Yedek yüklendi.');
     } catch (hata) {
         mesajGoster(hata instanceof SyntaxError ? 'Dosya okunamadı: geçerli bir yedek dosyası değil.' : hata.message, true);
@@ -538,6 +550,7 @@ async function trPlanUygula() {
         const yariyillar = (Array.isArray(veri?.yariyillar) ? veri.yariyillar : []).filter(y => Number.isInteger(y?.y) && y.y >= 1 && y.y <= 12 && Array.isArray(y.d));
         if (!yariyillar.length) throw new Error('boş plan');
         const yeni = durumuTemizle(null);
+        yeniTranskriptIstatistigi();
         durum = yeni;
         const sonYariyil = Math.max(...yariyillar.map(y => y.y));
         for (let sira = 1; sira <= sonYariyil; sira++) {
