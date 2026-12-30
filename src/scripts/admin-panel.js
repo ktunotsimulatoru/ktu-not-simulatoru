@@ -3013,27 +3013,73 @@ function tierRaporu(veri, adlar) {
         '</div><p class="rekor-bilgi">Her sayfa açılışında her adım bir kez sayılır ve ilk gerçekleştiği bölüme yazılır. Bitirmek için en az bir dersle bitirme ekranına geçmek, kişisel görseli indirmek veya paylaşmak yeterli. Aktif listeler geri çekilmemiş son oylardır.</p>';
 }
 
+function tierVerisiniOku(data) {
+    const oku = x => typeof x === 'string' ? JSON.parse(x) : x;
+    let rapor = oku(data);
+    if (Array.isArray(rapor)) rapor = rapor[0];
+    rapor = oku(rapor?.admin_tier_istatistik ?? rapor);
+    const gunler = oku(rapor?.gunler);
+    if (!Array.isArray(gunler) || !gunler.length) throw new Error('gunler');
+    const sonuc = {...rapor, gunler, toplam:oku(rapor.toplam) || {}};
+    for (const alan of ['dersler','bolumler']) {
+        sonuc[alan] = oku(rapor[alan]) ?? [];
+        if (!Array.isArray(sonuc[alan])) throw new Error(alan);
+    }
+    return sonuc;
+}
+
+async function tierBolumAdlari() {
+    const adlar = new Map();
+    try {
+        const yanit = await fetch('mufredat/index.json');
+        if (!yanit.ok) return adlar;
+        const katalog = await yanit.json();
+        for (const f of katalog.fakulteler || []) for (const b of f.bolumler || []) {
+            const id = b?.planlar?.[0]?.id;
+            if (typeof id === 'string' && b.ad) adlar.set(id.split('--').slice(0,2).join('--'),b.ad);
+        }
+    } catch { /* Dizin olmadan da bölüm kodlarıyla göster. */ }
+    return adlar;
+}
+
 async function tierIstatistikYukle() {
     const alan = document.getElementById('tier-icerik');
     const yenile = document.getElementById('tier-yenile');
     if (yenile.disabled) return;
     yenile.disabled = true;
-    alan.textContent = 'Yükleniyor…';
+    const onceki = alan.querySelector('.rekor-ozet');
+    if (!onceki) alan.textContent = 'Yükleniyor…';
+    let asama = 'Sorgu';
     try {
         const oku = istatistikOkuyucu(() => true);
+        const adlar = tierBolumAdlari();
         const {data,error} = await oku('admin_tier_istatistik',{p_admin_token:adminToken()});
         if (error) throw error;
-        const adlar = new Map();
-        const katalog = await fetch('mufredat/index.json').then(r=>r.json()).catch(()=>null);
-        for (const f of katalog?.fakulteler || []) for (const b of f.bolumler) {
-            if (b.planlar.length) adlar.set(b.planlar[0].id.split('--').slice(0,2).join('--'),b.ad);
-        }
-        alan.innerHTML = tierRaporu(data,adlar);
+        asama = 'Yanıt biçimi';
+        const rapor = tierVerisiniOku(data);
+        asama = 'Gösterim';
+        alan.innerHTML = tierRaporu(rapor,new Map());
+        const ilk = alan.firstElementChild;
+        adlar.then(map => {
+            if (map.size && ilk === alan.firstElementChild) alan.innerHTML = tierRaporu(rapor,map);
+        });
     } catch(e) {
         if (oturumSuresiDolduMuKontrolEt(e.message)) return;
-        alan.textContent = ['42883','PGRST202'].includes(e.code)
-            ? 'Supabase’de 026_ders_siralamasi.sql dosyasını çalıştırın.'
-            : 'Tier List istatistikleri yüklenemedi. Tekrar deneyin.';
+        const kod = /^[A-Z0-9]{5,10}$/.test(e.code || '') ? e.code : e.name || 'Ağ';
+        const neden = {
+            PGRST202:'Supabase rapor fonksiyonunu bulamadı.',
+            '42883':'Veritabanında gerekli bir fonksiyon bulunamadı.',
+            '42501':'Rapor için veritabanı izni eksik.',
+            '57014':'Rapor sorgusu zaman aşımına uğradı.',
+            '42P01':'Raporun kullandığı tablo bulunamadı.',
+            '42703':'Raporun kullandığı sütun bulunamadı.',
+            '42702':'Sorguda aynı ada sahip sütunlar var.'
+        }[kod] || (/fetch|network/i.test(e.message) ? 'Sunucuya bağlanılamadı.' : 'Tier List raporu alınamadı.');
+        const hata = document.createElement('p');
+        hata.className = 'tier-hata';
+        hata.textContent = neden+' ('+asama+' · '+kod+') '+(onceki?'Son başarılı rapor gösteriliyor.':'');
+        if (!onceki) alan.replaceChildren(hata);
+        else { alan.querySelector('.tier-hata')?.remove(); alan.prepend(hata); }
     } finally {
         yenile.disabled = false;
     }

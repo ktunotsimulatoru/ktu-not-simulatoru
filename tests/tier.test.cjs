@@ -83,6 +83,16 @@ test('Katkılar gizli kalır, aynı tarayıcı günceller, üç katkı eşiği v
         await assert.rejects(db.query("select tier_etkinlik('plan','foo')"),/gecersiz_etkinlik/);
         await db.exec("select tier_etkinlik('ziyaret','',true);select tier_etkinlik('ziyaret');select tier_etkinlik('bitir','muhendislik--makine-muhendisligi',true,5)");
         const stats=await report();
+        const admin=fs.readFileSync('src/scripts/admin-panel.js','utf8');
+        const {tierVerisiniOku,tierRaporu}=require('node:vm').runInNewContext(
+            admin.slice(admin.indexOf('function tierRaporu('),admin.indexOf('async function tierBolumAdlari('))+
+            '\n({tierVerisiniOku,tierRaporu})',{escHtml:String});
+        for(const response of [stats,JSON.stringify(stats),[{admin_tier_istatistik:stats}]]){
+            const html=tierRaporu(tierVerisiniOku(response),new Map());
+            assert.match(html,/Bugün gelen/);
+            assert.match(html,/muhendislik--makine-muhendisligi/);
+        }
+        assert.throws(()=>tierVerisiniOku({}),/gunler/);
         assert.equal(stats.toplam.ziyaret,2);
         assert.equal(stats.gunler.length,30);
         assert.equal(stats.gunler[0].tekil,1);
