@@ -2,6 +2,20 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const core=import('../src/scripts/modules/tier-core.mjs');
+test('Hızlı sıralama kaldığı dersi korur ve atlanan derslerin ikinci turunu sürdürebilir',async()=>{
+    const {quickRound}=await core;
+    const catalog=new Map(['A','B','C','D'].map(id=>[id,{}]));
+    const draft={rows:[['A']],skipped:['B'],quick:{remaining:['C','D'],review:false,offset:2}};
+    assert.deepEqual(quickRound(catalog,draft),{queue:['C','D'],review:false,offset:2,resume:true});
+    draft.rows[0].push('C');
+    assert.deepEqual(quickRound(catalog,draft).queue,['D']);
+    draft.skipped.push('D');
+    assert.deepEqual(quickRound(catalog,draft).queue,['B','D']);
+    draft.quick={remaining:['D'],review:true,offset:1};
+    assert.deepEqual(quickRound(catalog,draft).queue,['D']);
+    draft.rows[0].push('B','D');
+    assert.deepEqual(quickRound(catalog,draft).queue,[]);
+});
 test('Uyum oranı kendi oyunu çıkarır, en az üç başka oy ister ve farkları sıralar',async()=>{
     const {comparison}=await core;
     const own={a:0,b:1,c:4,d:2};

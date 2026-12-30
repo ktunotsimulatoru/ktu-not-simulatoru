@@ -64,4 +64,23 @@ function comparison(own,stats) {
     const same=matches.filter(m=>!m.gap).length;
     return {matches,same,percent:matches.length?Math.round(100*same/matches.length):null};
 }
+// Yarım kalan turda "Dersi almadım" denilenleri yeniden sorma.
+export function quickRound(catalog,draft){
+    const placed=new Set(draft.rows.flat());
+    const pending=[...catalog.keys()].filter(id=>!placed.has(id));
+    const skipped=new Set(draft.skipped);
+    const fresh=pending.filter(id=>!skipped.has(id));
+    const pool=fresh.length?fresh:pending;
+    const saved=draft.quick;
+    const resume=Array.isArray(saved?.remaining)&&saved.review===(!fresh.length);
+    const allowed=new Set(pool);
+    const rest=resume?saved.remaining.filter(id=>allowed.delete(id)):[];
+    if(rest.length){
+        if(fresh.length)rest.push(...allowed);
+        const offset=Number.isInteger(saved.offset)?Math.max(0,Math.min(saved.offset,catalog.size-rest.length)):0;
+        return {queue:rest,offset,review:saved.review,resume:true};
+    }
+    return {queue:pool,offset:0,review:!fresh.length,resume:false};
+}
+
 export { levels, names, colors, department, heading, courses, restore, move, ballot, community, comparison };

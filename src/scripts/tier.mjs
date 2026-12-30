@@ -1,4 +1,4 @@
-import {levels,names,colors,department,heading,courses,restore,move,ballot,community,comparison} from './modules/tier-core.mjs';
+import {quickRound,levels,names,colors,department,heading,courses,restore,move,ballot,community,comparison} from './modules/tier-core.mjs';
 import {poster} from './modules/tier-image.mjs';
 import {getSupabase} from './modules/api.mjs';
 
@@ -92,7 +92,7 @@ function load(list){
     const data=read(key());
     catalog=new Map(list.map(d=>[d.id,d]));
     const custom=Array.isArray(data?.custom)?data.custom.filter(d=>typeof d?.id==='string'&&d.id.startsWith('custom:')&&typeof d.name==='string'&&d.name.length<=64).slice(0,60):[];
-    draft={...restore(data,[...list,...custom]),custom,skipped:Array.isArray(data?.skipped)?data.skipped:[]};
+    draft={...restore(data,[...list,...custom]),custom,quick:data?.quick,skipped:Array.isArray(data?.skipped)?data.skipped:[]};
     syncCustom();
     filter='';previous=null;summary=null;shared=false;
     $('saved').textContent=data?'Bu tarayıcıdan yüklendi.':'Liste bu tarayıcıda saklanır.';
@@ -296,11 +296,16 @@ function render(){
     const count=current?.rows.flat().length||0;
     $('shortcuts').hidden=!plan&&!draft.custom.length;
     $('invite').hidden=!plan;
-    const remaining=catalog.size-count;
-    const fresh=remaining-draft.skipped.filter(id=>catalog.has(id)).length;
+    const round=quickRound(catalog,draft);
+    const remaining=round.queue.length;
     $('guide').hidden=shared||!remaining;
-    $('quick').textContent=fresh<=0?'Atladığın dersleri sırala · '+remaining:
-        count||draft.skipped.length?'Devam et · '+fresh+' ders →':'Hızlı sıralamaya başla →';
+    const resume=round.resume||(!round.review&&(count||draft.skipped.length));
+    $('guide').querySelector('p').textContent=resume?
+        'Sıradaki ders: '+catalog.get(round.queue[0]).name+' · '+remaining+' ders kaldı':
+        round.review?'Atladığın dersleri tekrar gözden geçirebilirsin.':
+        'Dersler tek tek karşına gelsin. Zorluk seviyesini seç, almadığın dersleri atla.';
+    $('quick').textContent=resume?'Hızlı sıralamaya devam et →':
+        round.review?'Atladığın dersleri sırala · '+remaining:'Hızlı sıralamaya başla →';
     $('total').textContent=count+' ders';
     $('export').disabled=!count;
     if(!current)return;
@@ -332,7 +337,7 @@ function render(){
     if(shared)return;
     $('left').textContent=catalog.size-count+' kaldı';
     $('undo').disabled=!previous;
-    $('reset').disabled=!count&&!draft.custom.length&&draft.titles.every((n,i)=>n===names[i]);
+    $('reset').disabled=!count&&!draft.quick&&!draft.skipped.length&&!draft.custom.length&&draft.titles.every((n,i)=>n===names[i]);
     $('contribute').hidden=!plan;
     $('withdraw').hidden=!read(tokenKey());
     $('withdraw').disabled=busy;
@@ -377,24 +382,23 @@ function levelBadge(i){
 }
 
 $('quick').onclick=()=>{
-    const done=new Set(draft.rows.flat());
-    const pending=[...catalog.keys()].filter(id=>!done.has(id));
-    const queue=pending.filter(id=>!draft.skipped.includes(id));
-    if(!queue.length) queue.push(...pending);
+    const {queue,offset,review}=quickRound(catalog,draft);
     if(!queue.length)return;
     track('hizli');
     const history=[];
     const show=()=>{
         const i=history.length;
+        draft.quick=i<queue.length?{remaining:queue.slice(i),offset:offset+i,review}:null;
+        save();
         if(i===queue.length){finish(back);return;}
         const d=catalog.get(queue[i]);
         open('Hızlı sıralama');
         const pane=el('div',null,'scroll quick-pane');
         const progress=el('progress');
-        progress.max=queue.length;progress.value=i+1;
+        progress.max=offset+queue.length;progress.value=offset+i+1;
         progress.setAttribute('aria-label','Ders sırası');
         const head=el('div',null,'heading');
-        head.append(el('p',d.term?[d.code,d.term+'. yarıyıl'].filter(Boolean).join(' · '):'Kendi dersim'),el('span',(i+1)+' / '+queue.length));
+        head.append(el('p',d.term?[d.code,d.term+'. yarıyıl'].filter(Boolean).join(' · '):'Kendi dersim'),el('span',progress.value+' / '+progress.max));
         const card=el('h3',d.name,'quick-name');
         card.setAttribute('aria-live','polite');
         const options=el('div',null,'targets');
@@ -405,7 +409,6 @@ $('quick').onclick=()=>{
             draft.skipped=draft.skipped.filter(id=>id!==d.id);
             if(to<0)draft.skipped.push(d.id);
             else move(draft.rows,d.id,to);
-            save();
             $('result').textContent='';
             show();
         }
@@ -417,12 +420,14 @@ $('quick').onclick=()=>{
         const prev=button('← Geri',back);
         prev.disabled=!i;
         nav.append(prev,button('Dersi almadım',()=>choose(-1)));
-        pane.append(head,progress,card,options,nav,button('Şimdi bitir',()=>finish(show),'primary'));
+        const actions=el('div',null,'quick-nav');
+        actions.append(button('Ara ver',()=>modal.close()),button('Şimdi bitir',()=>finish(show),'primary'));
+        pane.append(head,progress,card,options,nav,actions);
         content.append(pane);
     };
     function back(){
         if(!history.length){show();return;}
-        draft=JSON.parse(history.pop());previous=history.at(-1)||null;save();show();
+        draft=JSON.parse(history.pop());previous=history.at(-1)||null;show();
     }
     modal.addEventListener('close',()=>{if(!shared)render();},{once:true});
     show();
@@ -491,7 +496,7 @@ function finish(back){
     content.append(scroll);
     if(n)content.append(button('Oyları gönder ve karşılaştır',()=>send(false,own),'primary'));
     const nav=el('div',null,'quick-nav');
-    if(back)nav.append(button('← Geri',back));
+    if(back)nav.append(button(draft.quick?'Hızlı sıralamaya devam et':'← Geri',back));
     nav.append(button('Listeme dön',()=>modal.close()));
     content.append(nav);
 }
